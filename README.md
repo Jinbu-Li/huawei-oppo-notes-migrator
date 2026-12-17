@@ -1,172 +1,122 @@
-<div align="center">
+<p align="center"><img src="assets/icon.png" width="80" alt="华为 OPPO 笔记迁移工具图标"></p>
 
-<img src="assets/icon.png" width="96" height="96" alt="Notes Migrator Icon" />
+<h1 align="center">华为备忘录 ⇄ OPPO 便签 双向迁移工具</h1>
 
-# 华为备忘录 ⇄ OPPO 便签 双向迁移工具
+<p align="center"><strong>换了手机，把备忘录和便签完整带走。</strong></p>
+<p align="center">华为云空间 ⇄ OPPO 欢太云 · 原图无损直传 · 纯本地免费开源</p>
+<p align="center">
+  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.0.0">下载 Windows 版</a> ·
+  <a href="docs/GUIDE.md">使用指南</a> ·
+  <a href="docs/COMPATIBILITY.md">兼容性说明</a> ·
+  <a href="docs/VERIFICATION.md">验证记录</a> ·
+  <a href="SECURITY.md">安全与隐私</a> ·
+  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/issues/new/choose">反馈问题</a>
+</p>
+<p align="center">
+  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest"><img src="https://img.shields.io/github/v/release/Jinbu-Li/huawei-oppo-notes-migrator?label=%E7%89%88%E6%9C%AC" alt="当前版本"></a>
+  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Jinbu-Li/huawei-oppo-notes-migrator/build.yml?label=CI" alt="CI 状态"></a>
+  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%2F11%20x64-blue" alt="Windows 10/11 x64">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-green" alt="MIT 许可"></a>
+</p>
 
-**Huawei Cloud Notepad ⇄ OPPO Cloud Notes Bidirectional Migrator**
+换了手机品牌，旧备忘录和便签却留在原来的云端。本工具是一款纯本地运行的 Windows 桌面软件，帮助你在 **华为云空间「备忘录」** 与 **OPPO 欢太云「便签」**（适用 OPPO / 一加 / 真我）之间双向迁移图文、分组、原生可勾选待办与行内富文本，同时保留本地备份与完整审查报告。
 
-纯本地运行的跨品牌云笔记双向迁移桌面工具 · 原图无损直传 · 原生待办保留 · 内存会话关闭即清
+当前版本为 **v1.0.0 正式版**，双端读写流程均已完成实测，详细支持范围与格式差异见下文。
 
-[![Release](https://img.shields.io/github/v/release/Jinbu-Li/huawei-oppo-notes-migrator?style=flat-square&color=4f46e5&label=Download)](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/Jinbu-Li/huawei-oppo-notes-migrator/build.yml?style=flat-square&label=Build)](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/actions/workflows/build.yml)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078d4?style=flat-square)](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest)
-[![Electron](https://img.shields.io/badge/Electron-35-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
-[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20Only-10b981?style=flat-square)](#-隐私与安全架构)
-[![License](https://img.shields.io/github/license/Jinbu-Li/huawei-oppo-notes-migrator?style=flat-square)](LICENSE)
+![真实前端界面：5 步新手向导与顶部双向切换，初始未登录状态](assets/preview-wizard.png)
 
-[**⬇️ 直接下载 Windows 单文件便携版**](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest) · [**📖 5 步使用指南**](#-5-步使用指南) · [**🔒 隐私与安全说明**](#-隐私与安全架构) · [**❓ 常见问题**](#-常见问题-faq)
+*真实前端运行截图（初始未登录态），未连接真实账号或发送云端请求。*
 
-</div>
-
----
-
-## ✨ 为什么做这个工具？
-
-更换手机品牌（华为 ⇄ OPPO / 一加 / 真我）时，系统自带的云备忘录/便签长期缺乏官方互通方案，手动复制粘贴不仅耗时，还极易丢失图片清晰度、待办勾选状态、分组结构与排版空行。
-
-本工具以**完全本地运行、零第三方中转、高保真协议级转换**为核心设计，将迁移流程拆解为清晰的 **5 步新手向导**，让普通用户无需安装任何开发环境即可安全完成数百条图文笔记的双向迁移。
-
----
-
-## 🚀 快速下载（普通用户推荐）
-
-1. 前往 [**GitHub Releases 最新版本**](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest)
-2. 下载附件中的单个文件：**`HuaweiOppoNotesMigrator-1.0.0-Portable.exe`**（约 76 MB）
-3. **双击直接运行**（免安装、无需 Node.js、无需 FFmpeg；首次启动自动解包约 2～3 秒）
-
-> 提示：Release 列表底部的 `Source code (zip / tar.gz)` 是 GitHub 自动生成的源码包，普通用户直接下载上面的 `.exe` 即可。
-
----
-
-## 🎯 核心特性与格式保真矩阵
-
-| 笔记元素 | 华为 → OPPO | OPPO → 华为 | 实现说明 |
-| :--- | :---: | :---: | :--- |
-| **一级大标题** | ✅ 原生还原 | ✅ 原生还原 | 华为 `<hw_font size="1.0">` ⇄ OPPO `<div>标题</div>`，网页与手机端均为原生大标题 |
-| **待办清单** | ✅ 原生可勾选 | ✅ 原生可勾选 | 华为 `<element type="Bullet">` ⇄ OPPO `<ul data-type="taskList">`，保留已勾选/未勾选状态 |
-| **行内富文本** | ✅ 原生保留 | ✅ 原生保留 | 加粗、斜体、下划线、删除线与安全 `http/https/mailto` 超链接双向映射 |
-| **空行与段落** | ✅ 1:1 对齐 | ✅ 1:1 对齐 | 自动消除跨厂结构性 `<br>` 差异，避免空行翻倍或段落粘连 |
-| **JPG / PNG 原图** | ✅ 原字节无损 | ✅ 原字节无损 | 限额内零重编码直传；华为→OPPO 自动优先挑选最高清原图并去重 |
-| **HEIC 照片** | ✅ 自动转高画质 JPG | ✅ 自动转高画质 JPG | 内置 WASM `libheif`（95 画质）完整拼合网格原图，同时本地保留原始 `.heic` 备份 |
-| **超限大图** | ✅ 优先保真压缩 | ✅ 优先保真压缩 | 优先在 100% 原分辨率下轻度调优，压缩明细写入审查报告 |
-| **自定义分组** | ✅ 冲突检测与隔离 | ✅ 冲突检测与隔离 | 支持同名分组自动加后缀隔离、合并到现有分组、或逐组自定义重命名 |
-| **未分类 / 默认** | ✅ 原样归入未分类 | ✅ 原样归入未分类 | 不创建多余分组，自动落入目标平台系统未分类 |
-| **涂鸦 / 手写** | ⚠️ 静态预览图 | ⚠️ 静态预览图 | 跨厂笔迹不互通，迁入高清预览图并在审查报告中标注 |
-| **非图片附件** | 📦 本地完整备份 | 📦 本地完整备份 | 录音/视频/文档等自动备份至 `other_files/` 并在审查报告中逐条列出 |
-
-### 更多贴心设计
-- **正式迁移前「全类型代表样本试迁」**：自动检索本地存在的所有笔记形态（纯文字、图文、HEIC、超大图、待办、涂鸦、非图片附件、特殊格式），每类自动抽 1 条写入 `迁移测试` 分组，确认无误后再全量迁移，并支持一键清理测试分组。
-- **全流程断点续传与安全暂停**：按原笔记时间从旧到新依次写入（保持目标端最新笔记排在最前），随时可暂停、续传或单补失败项。
-- **完整迁移审查报告**：结束后在界面内可筛选查看，并自动落盘 `migration_audit_report.md` 与 `.json`。
-- **现代极简界面**：支持浅色 / 深色 / 跟随系统主题切换，登录窗采用独立任务栏窗口并在就绪后自动关闭。
-
----
-
-## 📖 5 步使用指南
-
-1. **第 1 步 · 选择方向并登录双端账号**
-   - 顶部居中切换 **`华为 → OPPO`** 或 **`OPPO → 华为`**；
-   - 点击按钮拉起官方网页登录窗扫码登录（OPPO 登录后自动跳转至「便签」页，双端就绪后登录窗自动关闭）。
-2. **第 2 步 · 选择本地中转目录与偏好**
-   - 选择一个普通本地空目录（如桌面新建文件夹或 `C:\notes-export`；程序会自动拦截 OneDrive / 百度网盘等云同步目录以防明文泄露）；
-   - 按需确认高清原图优先、HEIC 自动转码、原生待办、同名分组隔离策略等选项。
-3. **第 3 步 · 导出数据并自动体检**
-   - 点击 **「导出全部」**，完成后自动输出笔记类型分布与同名分组冲突列表，可按需调整冲突处理方式。
-4. **第 4 步 · 全类型代表样本试迁与核对**
-   - 点击 **「执行代表样本试迁」**，在目标端网页或手机 App 核对 `迁移测试` 分组内的各类样本；
-   - 确认满意后勾选确认框，并可一键 **「删除测试分组」**。
-5. **第 5 步 · 全量迁移、查看审查报告与隐私清理**
-   - 点击 **「开始全量迁移」**；完成后到左侧 **「审查报告」** 核查是否存在降级项或非图片附件；
-   - **迁移完毕后**：建议先点击第 5 步内的官方退出按钮，在华为 / OPPO 官网页面手动点击 **「退出登录」**，再点击 **「一键清理隐私数据」** 销毁内存会话并永久删除本地明文中转目录。
-
----
-
-## 🔒 隐私与安全架构
-
-个人笔记属于高度敏感数据，本项目在设计上严格遵循「最小权限 + 零外部传输 + 用完即焚」原则：
-
-- **100% 本地直连官方域名**：程序仅在你的本机与 `cloud.huawei.com`、`cloud.heytap.com`、`owork-api-cn.oppo.com` 之间直接通信，**无任何第三方服务器、统计埋点、遥测上报或外部 CDN**。
-- **纯内存非持久化会话**：华为与 OPPO 登录窗运行在独立的内存隔离分区（无 `persist:` 前缀），Cookie 与鉴权头绝不写入磁盘；程序关闭瞬间即自动销毁。
-- **沙盒进程隔离**：Electron 渲染进程显式开启 `contextIsolation: true`、`nodeIntegration: false`、`sandbox: true`，仅通过白名单 `preload.js` 暴露受控 IPC 接口。
-- **临时目录自动清扫**：运行时缓存隔离在系统临时目录，程序正常退出时立即删除；若遇异常强杀，下次启动时会自动检测并清理残留临时目录。
-- **代码完全透明**：所有源码公开接受审计，并配置 [GitHub Actions 构建工作流](.github/workflows/build.yml) 清晰展示打包过程。
-
----
-
-## 🛠️ 开发者构建指南
-
-### 环境要求
-- Node.js `>= 18`（推荐 Node.js 20 / 22）
-- Windows 10 / 11 (x64)
-
-### 克隆与开发运行
-```bash
-git clone https://github.com/Jinbu-Li/huawei-oppo-notes-migrator.git
-cd huawei-oppo-notes-migrator
-npm install
-npm start
-```
-
-### 打包单文件便携版 `.exe`
-```bash
-npm run pack
-```
-产物输出至 `dist/HuaweiOppoNotesMigrator-<version>-Portable.exe`。
-
-### 项目结构
-```text
-huawei-oppo-notes-migrator/
-├── .github/
-│   ├── ISSUE_TEMPLATE/     # Bug 反馈与功能建议模板
-│   └── workflows/build.yml # CI 语法校验与 Windows 便携版构建工作流
-├── assets/                 # 多分辨率应用图标 (.ico / .png / .svg)
-├── src/
-│   ├── main.js             # 主进程、内存隔离登录窗、IPC 调度与退出清理
-│   ├── preload.js          # 受控 ContextBridge 安全桥接
-│   ├── huawei.js           # 华为云空间备忘录读写、同步游标与签名传图客户端
-│   ├── oppo.js             # OPPO 欢太云便签 RSA+AES 加密读写与跨站鉴权客户端
-│   ├── image.js            # 魔数检测、WASM libheif HEIC 转码与保真压缩
-│   ├── analyzer.js         # 全类型体检、代表样本抽样与审查报告引擎
-│   ├── html-utils.js       # 通用 HTML 清洗、实体编解码与格式诊断
-│   └── renderer/           # 桌面端 5 步向导界面 (index.html / styles.css / app.js)
-├── CHANGELOG.md
-├── LICENSE                 # MIT License
-└── package.json
-```
-
----
-
-## ❓ 常见问题 (FAQ)
+**English:** A local-only Windows desktop migrator for transferring notes bidirectionally between Huawei Cloud Notepad and OPPO Cloud Notes (HeyTap). It preserves headings, native checkable to-dos, inline rich text, folders, and original JPG/PNG images (with built-in WASM `libheif` HEIC decoding), runs ephemeral in-memory login sessions, and generates an audit report for every migration. [Verification record](docs/VERIFICATION.md) · [Security policy](SECURITY.md)
 
 <details>
-<summary><b>1. Windows SmartScreen 弹出“Windows 已保护你的电脑”怎么办？</b></summary>
+<summary><strong>目录</strong></summary>
 
-开源个人项目未购买商业 EV 代码签名证书，首次运行新发布的 `.exe` 时 Windows Defender SmartScreen 可能会给出未知发布者提示。点击 **「更多信息」→「仍要运行」** 即可；你也可以直接克隆本仓库自行执行 `npm install && npm run pack` 本地编译。
+- [快速上手](#快速上手)
+- [用它做什么](#用它做什么)
+- [下载与启动](#下载与启动)
+- [开始迁移](#开始迁移)
+- [支持范围](#支持范围)
+- [常见问题](#常见问题)
+- [反馈与贡献](#反馈与贡献)
+
 </details>
 
-<details>
-<summary><b>2. 为什么迁移后的笔记在时间上变成迁移当天？</b></summary>
+## 快速上手
 
-华为与 OPPO 云端新建笔记接口均由服务端生成最终更新时间。本工具会在迁移前严格按**原笔记时间从旧到新**依次写入，确保列表排序与原来一致；同时提供可选开关「在正文末尾附注原笔记创建/修改时间」以保留原始日期记录。
-</details>
+软件内置 **5 步新手向导**，建议按 **登录 → 导出与试迁 → 全量迁移与清理** 的顺序操作：
 
-<details>
-<summary><b>3. 为什么私密/加锁笔记和回收站没有迁移？</b></summary>
+1. **下载运行。** 下载 [Windows 单文件便携版](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.0.0/HuaweiOppoNotesMigrator-1.0.0-Portable.exe) 并双击启动（免安装，无需 Node.js 或 FFmpeg；首次启动自动解包约 2～3 秒）。
+2. **导出并先做代表试迁。** 登录华为与 OPPO 官方页面 → 选择一个本地空文件夹 → 导出来源数据并自动体检 → 点击「执行代表样本试迁」，程序会自动为每种笔记类型抽 1 条写入 `迁移测试` 分组，方便在目标端手机和网页先核对效果。
+3. **全量迁移并清理隐私。** 核对无误后开始全量迁移（支持随时暂停与断点续传），完成后查阅审查报告；最后在官方页面手动退出账号，并点击「一键清理隐私数据」删除本地明文中转目录。
 
-为保护隐私并避免误搬运已删除内容，本工具默认仅读取正常可见的备忘录/便签列表，不访问加密私密笔记和回收站。
-</details>
+迁移向目标云端新增笔记，不会删除来源笔记。每一步的详细说明见 [使用指南](docs/GUIDE.md)。
 
-<details>
-<summary><b>4. 迁移中途断网或想暂停怎么办？</b></summary>
+## 用它做什么
 
-导出与迁移均内置增量断点记录（`progress.json` / `oppo_progress.json` / `huawei_progress.json`）。点击底部「暂停」后，下次选择同一中转目录继续即可自动跳过已完成条目，不会重复创建笔记。
-</details>
+| 你想做的事 | 本工具提供的能力 |
+| --- | --- |
+| 换品牌，完整带走旧笔记 | 支持 `华为 → OPPO` 与 `OPPO → 华为` 双向迁移，保留来源云端原笔记 |
+| 保留原生排版与画质 | 还原一级大标题、原生可勾选待办、加粗/斜体/下划线/删除线/超链接、1:1 空行；JPG/PNG 限额内无损直传，HEIC 自动转 95 画质 JPG |
+| 迁移前心里有底 | 自动检测 8 类笔记形态并抽取全覆盖代表样本试迁到 `迁移测试` 分组，确认满意后再全量迁移 |
+| 避免目标分组混杂 | 自动检出同名分组冲突，支持加后缀隔离、合并到现有分组或逐组自定义重命名；未分类原样归入未分类 |
+| 逐条核对异常与附件 | 结束后生成 `migration_audit_report.md` / `.json`，列出所有失败项、超大图压缩、涂鸦预览与 `other_files/` 附件备份 |
 
----
+## 下载与启动
 
-## 📄 开源协议与免责声明
+**系统要求：Windows 10 / 11 x64（无需额外运行环境）。**
 
-- 本项目基于 [**MIT License**](LICENSE) 开源。
-- 本项目为独立开源工具，与华为技术有限公司、OPPO 广东移动通信有限公司无任何官方关联。
-- 仅用于个人合法数据备份与跨设备迁移；正式全量迁移前请先使用内置的「全类型代表样本试迁」功能核对效果。
+| 文件 | 大小 | 使用方式 |
+| --- | :---: | --- |
+| [HuaweiOppoNotesMigrator-1.0.0-Portable.exe](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.0.0/HuaweiOppoNotesMigrator-1.0.0-Portable.exe) | 76.02 MB | 单文件便携版，下载后直接双击运行（免安装、无杂乱 `.dll` 目录） |
+| [源码与自建](README-development.md) | — | 克隆仓库运行 `npm install && npm test && npm start` 或 `npm run pack` 自行构建 |
+
+- **v1.0.0 便携版 SHA-256**：`ff176d64794545c7836dd1a9aca84314551268743e718400ee8cbc0fe5ec3854`
+- Release 页面底部的 `Source code (zip / tar.gz)` 为 GitHub 自动生成的源码包，普通用户下载上方 `.exe` 即可。
+
+[查看 v1.0.0 发布页](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.0.0) · [变更日志](CHANGELOG.md)
+
+## 开始迁移
+
+> 迁移向目标云端**新增**笔记，始终保留来源笔记。所有网络请求仅在你的本机与华为、OPPO 官方云服务域名之间直连，不经过任何第三方服务器。
+
+1. **确认来源云同步。** 确认原手机上的备忘录/便签已同步到华为云空间或 OPPO 欢太云。
+2. **登录双方官方账号。** 在软件第 1 步拉起官方登录窗口扫码登录（登录态运行在纯内存隔离分区，关闭软件即销毁）。
+3. **试迁确认后再全量写入。** 导出后先执行全类型代表样本试迁，到目标手机或网页核对 `迁移测试` 分组；确认无误后执行全量迁移并查看审查报告。
+
+**来源云端 → 迁移工具（本地） → 目标云端 → 目标手机**
+
+目标手机需登录同一目标账号并开启厂商云同步。软件负责云端间数据迁移，手机端由厂商官方云同步拉取，无需逐条复制粘贴。
+
+## 支持范围
+
+| 平台 | 本地导出 | 云端迁入 | 说明 |
+| --- | :---: | :---: | --- |
+| 华为云空间 · 备忘录 | ✓ | ✓ | 兼容 `newnote` 与旧版 `note`；支持 JPG/PNG 原图（≤ 9.5 MB）与原生待办 |
+| OPPO 欢太云 · 便签 | ✓ | ✓ | 完整支持前端 RSA+AES 加密与跨站鉴权；支持单图（≤ 3.9 MB）与原生待办 |
+
+通用说明：
+
+- **正文、分组与图片**：还原一级标题、待办勾选、行内富文本、段落空行与分组结构；HEIC 照片通过内置 WASM `libheif`（95 画质）完整转码，原始 `.heic` 同步备份在本地 `images_heic_raw/`。
+- **涂鸦与非图片附件**：涂鸦保留高清静态预览图；录音、视频、文档等非图片附件完整备份至本地 `other_files/`，并在审查报告中逐条列出。
+- **范围边界**：默认不读取加密私密笔记与回收站；新建笔记时间以目标云端写入时间为准，程序按原时间从旧到新依次写入以保持排序一致。
+
+完整的字段映射与边界清单见 [兼容性说明](docs/COMPATIBILITY.md)。
+
+## 常见问题
+
+**会删除原来的笔记吗？** 不会。导出为只读操作，迁移仅向目标云端新增笔记，不会修改或删除来源账号里的原有内容。
+
+**电脑上提示迁移成功，为什么目标手机还没看到？** 请先登录目标平台网页版确认内容已写入，再检查目标手机是否登录同一账号并开启云同步。云端写入成功不代表手机立刻同步完成，请勿重复迁移。
+
+**Windows 弹出“Windows 已保护你的电脑”怎么办？** 个人开源项目未购买商业代码签名证书，新发布版本首次运行可能触发 SmartScreen 提示，点「更多信息 → 仍要运行」即可；如不放心，也可参考 [开发与构建说明](README-development.md) 自行从源码编译。
+
+**隐私安全如何保障？** 登录窗使用 Electron 纯内存非持久化分区（Cookie 不写盘），渲染进程开启沙盒隔离，运行时临时目录退出即删；迁移完成后请先在官方页面手动退出账号，再点软件内「一键清理隐私数据」删除本地中转目录。详见 [安全与隐私说明](SECURITY.md)。
+
+## 反馈与贡献
+
+通过 [Issues](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/issues/new/choose) 提交问题或建议，请注明软件版本、迁移方向与复现步骤，并使用脱敏示例。
+
+[使用指南](docs/GUIDE.md) · [兼容性说明](docs/COMPATIBILITY.md) · [验证记录](docs/VERIFICATION.md) · [开发与构建](README-development.md) · [参与贡献](CONTRIBUTING.md) · [安全说明](SECURITY.md)
+
+登录在厂商官方页面完成。请勿在任何反馈中提交密码、验证码、Cookie、令牌或私人笔记内容。本项目与华为、OPPO 官方无任何关联，基于 [MIT 许可](LICENSE) 开源。
