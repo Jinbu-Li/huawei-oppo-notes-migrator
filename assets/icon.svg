@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B54F5"/>
+      <stop offset="55%" stop-color="#483FD8"/>
+      <stop offset="100%" stop-color="#312A9E"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="128" y1="14" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cardFront" x1="72" y1="54" x2="196" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F3FA"/>
+    </linearGradient>
+  </defs>
+  <!-- Squircle background -->
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#bg)"/>
+  <rect x="15.5" y="15.5" width="225" height="225" rx="52.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="3"/>
+  <rect x="14" y="14" width="228" height="114" rx="54" fill="url(#shine)"/>
+
+  <!-- Back offset note sheet (subtle translucent) -->
+  <rect x="78" y="48" width="124" height="148" rx="22" fill="#FFFFFF" fill-opacity="0.22"/>
+
+  <!-- Front crisp note sheet -->
+  <rect x="54" y="62" width="132" height="150" rx="22" fill="url(#cardFront)"/>
+
+  <!-- Dual brand accent dots (Huawei coral + OPPO emerald) -->
+  <circle cx="80" cy="88" r="6.5" fill="#E5484D"/>
+  <circle cx="99" cy="88" r="6.5" fill="#189A58"/>
+
+  <!-- Minimalist note lines -->
+  <rect x="74" y="110" width="82" height="9" rx="4.5" fill="#D4D8EA"/>
+  <rect x="74" y="130" width="60" height="9" rx="4.5" fill="#E1E4F2"/>
+
+  <!-- Bidirectional swap badge (bottom-right) -->
+  <circle cx="176" cy="174" r="38" fill="#1C1C26"/>
+  <circle cx="176" cy="174" r="35" fill="#1C1C26" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2.5"/>
+  <!-- Top arrow right -->
+  <path d="M158 166h31m0 0-7.5-7.5M189 166l-7.5 7.5" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Bottom arrow left -->
+  <path d="M194 183h-31m0 0 7.5-7.5M163 183l7.5 7.5" fill="none" stroke="#8CE8B2" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

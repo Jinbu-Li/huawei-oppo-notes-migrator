@@ -1,0 +1,30 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+out/
+*.exe
+*.zip
+
+# Local export / user data (NEVER commit personal notes)
+export/
+*-export/
+notes/
+images/
+images_heic_raw/
+other_files/
+folders.json
+summary.json
+progress.json
+oppo_progress.json
+huawei_progress.json
+migration_audit_report.md
+migration_audit_report.json
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

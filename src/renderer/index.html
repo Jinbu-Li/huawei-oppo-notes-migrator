@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="win">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>华为备忘录 ⇄ OPPO 便签 双向迁移工具</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧 Magpie 风格分步向导导航栏 -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="../../assets/icon.png" alt="" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Notes Migrator</div>
+          <div class="brand-sub">华为 ⇄ OPPO 双向</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="迁移向导导航">
+        <div class="nav-group-label">新手向导（5 步完成）</div>
+
+        <button class="nav-item active" data-view="step1" type="button">
+          <span id="step-dot-1" class="step-pill">1</span>
+          <span>登录双端账号</span>
+          <span id="nav-badge-step1" class="nav-badge">0/2</span>
+        </button>
+
+        <button class="nav-item" data-view="step2" type="button">
+          <span id="step-dot-2" class="step-pill">2</span>
+          <span>目录与偏好</span>
+          <span id="nav-badge-step2" class="nav-badge" style="display:none;"></span>
+        </button>
+
+        <button class="nav-item" data-view="step3" type="button">
+          <span id="step-dot-3" class="step-pill">3</span>
+          <span>导出与体检</span>
+          <span id="nav-badge-step3" class="nav-badge" style="display:none;"></span>
+        </button>
+
+        <button class="nav-item" data-view="step4" type="button">
+          <span id="step-dot-4" class="step-pill">4</span>
+          <span>全类型代表试迁</span>
+          <span id="nav-badge-step4" class="nav-badge" style="display:none;"></span>
+        </button>
+
+        <button class="nav-item" data-view="step5" type="button">
+          <span id="step-dot-5" class="step-pill">5</span>
+          <span>全量迁移与清理</span>
+          <span id="nav-badge-step5" class="nav-badge" style="display:none;"></span>
+        </button>
+
+        <div class="nav-divider"></div>
+        <div class="nav-group-label">记录与报告</div>
+
+        <button class="nav-item" data-view="audit" type="button">
+          <svg class="nav-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3.5h8a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 14 16.5H6A1.5 1.5 0 0 1 4.5 15V5A1.5 1.5 0 0 1 6 3.5z" />
+            <path d="M7.5 8h5M7.5 11.5h3.5" />
+          </svg>
+          <span>审查报告</span>
+          <span id="nav-badge-audit" class="nav-badge" style="display:none;">0</span>
+        </button>
+
+        <button class="nav-item" data-view="logs" type="button">
+          <svg class="nav-ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3.5" width="14" height="13" rx="2.5" />
+            <path d="M6.5 8.2 8.8 10 6.5 11.8M10.5 11.8h3" />
+          </svg>
+          <span>运行日志</span>
+          <span id="nav-dot-logs" class="nav-dot" style="display:none;"></span>
+        </button>
+      </nav>
+
+      <!-- 侧栏底部：账号在线态与隐私保障 -->
+      <div class="sidebar-foot">
+        <div class="mini-status-card">
+          <div class="mini-row">
+            <span class="mini-label"><span id="side-dot-hw" class="dot dot-idle"></span>华为云空间</span>
+            <span id="side-txt-hw" class="mini-val">未登录</span>
+          </div>
+          <div class="mini-row">
+            <span class="mini-label"><span id="side-dot-oppo" class="dot dot-idle"></span>OPPO 便签</span>
+            <span id="side-txt-oppo" class="mini-val">未登录</span>
+          </div>
+        </div>
+        <div class="sidebar-privacy-chip">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="7" width="9" height="6.5" rx="1.8" />
+            <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
+          </svg>
+          <span>纯内存会话 · 关闭即清</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <div class="main-col">
+      <!-- Magpie 风格顶栏：居中迁移方向切换 + 外观主题 + 隐私清理 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <span id="view-title" class="view-title">第 1 步 · 登录双端账号</span>
+        </div>
+
+        <div class="seg" role="tablist" aria-label="迁移方向">
+          <button id="dir-hw2oppo" class="seg-btn active" type="button" role="tab" aria-selected="true">华为 → OPPO</button>
+          <button id="dir-oppo2hw" class="seg-btn" type="button" role="tab" aria-selected="false">OPPO → 华为</button>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-theme" class="icon-btn" type="button" title="切换外观主题（自动 / 浅色 / 深色）">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10" cy="10" r="3.5" />
+              <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+            </svg>
+            <span id="theme-label">自动</span>
+          </button>
+          <button id="btn-wipe" class="btn btn-danger-soft" type="button">清理隐私</button>
+        </div>
+      </header>
+
+      <!-- 主内容滚动区 -->
+      <main class="main-scroll">
+
+        <!-- ================= STEP 1：登录双端账号 ================= -->
+        <section id="view-step1" class="view active">
+          <div class="wizard-hero">
+            <div class="wizard-kicker">STEP 1 OF 5</div>
+            <h1 class="wizard-title">选择迁移方向，并登录华为与 OPPO 账号</h1>
+            <p id="dir-tip" class="wizard-sub">当前方向：从华为备忘录导出并迁入 OPPO 便签。点击下方按钮将拉起官方网页扫码登录，所有登录态仅保存在内存中，关闭程序即清空。</p>
+          </div>
+
+          <div class="group-card">
+            <!-- 华为账号行 -->
+            <div class="list-row account-row">
+              <div class="acc-icon acc-hw" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 4.5c1.1 0 2 1.8 2 4.1 0 1.4-.4 2.7-1 3.4-.3.3-.7.3-1 0-.6-.7-1-2-1-3.4 0-2.3.9-4.1 2-4.1zm-4.9 1.8c.9-.6 2.5.4 3.6 2.3.7 1.2 1 2.4.9 3.3-.1.4-.5.6-.9.4-.9-.3-1.9-1.2-2.6-2.4-1.1-1.9-1.9-3-1-3.6zm9.8 0c.9.6.1 1.7-1 3.6-.7 1.2-1.7 2.1-2.6 2.4-.4.2-.8 0-.9-.4-.1-.9.2-2.1.9-3.3 1.1-1.9 2.7-2.9 3.6-2.3zM4.2 11.4c.4-1 2.3-.9 4.3-.1 1.3.5 2.3 1.3 2.7 2.1.2.4 0 .8-.4.9-.9.2-2.2 0-3.5-.5-2-.8-3.5-1.4-3.1-2.4zm15.6 0c.4 1-1.1 1.6-3.1 2.4-1.3.5-2.6.7-3.5.5-.4-.1-.6-.5-.4-.9.4-.8 1.4-1.6 2.7-2.1 2-.8 3.9-.9 4.3.1zM6.1 16.5c.7-.8 2.6-.3 4.3.9.5.3.7.8.4 1.2-.2.4-.7.5-1.2.3-1.8-.6-3.9-1.6-3.5-2.4zm11.8 0c.4.8-1.7 1.8-3.5 2.4-.5.2-1 .1-1.2-.3-.3-.4-.1-.9.4-1.2 1.7-1.2 3.6-1.7 4.3-.9z"/>
+                </svg>
+              </div>
+              <div class="acc-body">
+                <div class="acc-title-line">
+                  <span class="acc-name">华为云空间 · 备忘录</span>
+                  <span id="hw-role-badge" class="role-tag role-src">来源</span>
+                  <span id="hw-pill" class="status-tag tag-idle"><span class="dot dot-idle"></span>未登录</span>
+                </div>
+                <p id="hw-info" class="acc-desc">点击右侧拉起官方网页扫码登录；就绪后会自动关闭登录窗（手动关闭也不会掉登录）。</p>
+              </div>
+              <div class="row-actions">
+                <button id="btn-hw-login" class="btn btn-primary" type="button">登录华为</button>
+                <button id="btn-hw-check" class="btn btn-pill" type="button">检测</button>
+                <button id="btn-hw-logout" class="btn btn-ghost" type="button">退出</button>
+              </div>
+            </div>
+
+            <!-- OPPO 账号行 -->
+            <div class="list-row account-row">
+              <div class="acc-icon acc-oppo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <ellipse cx="12" cy="12" rx="7.5" ry="4.8" />
+                </svg>
+              </div>
+              <div class="acc-body">
+                <div class="acc-title-line">
+                  <span class="acc-name">OPPO 欢太云 · 便签</span>
+                  <span id="oppo-role-badge" class="role-tag role-dst">目标</span>
+                  <span id="oppo-pill" class="status-tag tag-idle"><span class="dot dot-idle"></span>未登录</span>
+                </div>
+                <p id="oppo-info" class="acc-desc">点击右侧拉起官方网页扫码登录并进入「便签」页；就绪后会自动关闭登录窗。</p>
+              </div>
+              <div class="row-actions">
+                <button id="btn-oppo-login" class="btn btn-primary" type="button">登录 OPPO</button>
+                <button id="btn-oppo-check" class="btn btn-pill" type="button">检测</button>
+                <button id="btn-oppo-logout" class="btn btn-ghost" type="button">退出</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="step1-status-bar" class="readiness-bar">
+            <span id="step1-status-text">请分别登录华为和 OPPO 账号（登录窗口每 3 秒自动检测状态）。</span>
+          </div>
+
+          <div class="wizard-nav">
+            <span class="wizard-tip">提示：顶部切换器可随时切换「华为 → OPPO」或「OPPO → 华为」</span>
+            <button id="btn-step1-next" class="btn btn-accent-solid" type="button">下一步：选择中转目录 →</button>
+          </div>
+        </section>
+
+        <!-- ================= STEP 2：选择中转目录与偏好 ================= -->
+        <section id="view-step2" class="view">
+          <div class="wizard-hero">
+            <div class="wizard-kicker">STEP 2 OF 5</div>
+            <h1 class="wizard-title">选择本地中转目录与转换选项</h1>
+            <p class="wizard-sub">迁移过程中会先把源平台的笔记和图片暂存到这个文件夹（便于断点续传与核对），请选一个普通本地空文件夹，不要选网盘同步目录。</p>
+          </div>
+
+          <div class="group-card">
+            <div class="list-row dir-row">
+              <div class="field-label">中转目录</div>
+              <input id="export-dir" class="field-input" type="text" readonly placeholder="点击右侧按钮选择一个普通本地空文件夹（例如 桌面新建文件夹 或 C:\notes-export）" />
+              <div class="row-actions">
+                <button id="btn-choose-dir" class="btn btn-primary" type="button">选择文件夹</button>
+                <button id="btn-open-dir" class="btn btn-ghost" type="button">打开</button>
+              </div>
+            </div>
+
+            <div class="list-row">
+              <div class="sub-head">转换与画质偏好（保持默认推荐即可）</div>
+              <div class="options-grid-clean">
+                <label class="toggle-row">
+                  <div class="toggle-text">
+                    <div class="toggle-title">HEIC 照片整图转高清 JPG</div>
+                    <div class="toggle-desc">自动识别手机 HEIC 格式并完整拼合原分辨率 JPG，避免网页端裂图或裁切</div>
+                  </div>
+                  <span class="switch-wrap"><input id="opt-heic" type="checkbox" checked /><span class="toggle-track"></span></span>
+                </label>
+
+                <label class="toggle-row">
+                  <div class="toggle-text">
+                    <div class="toggle-title">优先高清原图</div>
+                    <div class="toggle-desc">存在高清原图与缩略版时自动优先上传高清原图，并过滤重复图片</div>
+                  </div>
+                  <span class="switch-wrap"><input id="opt-orig" type="checkbox" checked /><span class="toggle-track"></span></span>
+                </label>
+
+                <label class="toggle-row">
+                  <div class="toggle-text">
+                    <div class="toggle-title">转为目标原生可勾选待办</div>
+                    <div class="toggle-desc">双端原生待办格式互转，迁移后在电脑网页和手机端均可直接点击勾选与划线</div>
+                  </div>
+                  <span class="switch-wrap"><input id="opt-todo" type="checkbox" checked /><span class="toggle-track"></span></span>
+                </label>
+
+                <label class="toggle-row">
+                  <div class="toggle-text">
+                    <div class="toggle-title">在正文末尾附注原笔记时间</div>
+                    <div class="toggle-desc">默认关闭；开启后会在每条迁移笔记末尾追加一行原创建/修改日期</div>
+                  </div>
+                  <span class="switch-wrap"><input id="opt-time" type="checkbox" /><span class="toggle-track"></span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="step2-existing-callout" class="callout" style="display:none;">
+            <span id="step2-existing-text"></span>
+            <button id="btn-step2-jump3" class="btn btn-pill" type="button">直接查看体检结果 →</button>
+          </div>
+
+          <div class="wizard-nav">
+            <button id="btn-step2-prev" class="btn btn-ghost" type="button">← 上一步</button>
+            <button id="btn-step2-next" class="btn btn-accent-solid" type="button">下一步：导出笔记与体检 →</button>
+          </div>
+        </section>
+
+        <!-- ================= STEP 3：导出笔记、全类型体检与同名分组 ================= -->
+        <section id="view-step3" class="view">
+          <div class="wizard-hero">
+            <div class="wizard-kicker">STEP 3 OF 5</div>
+            <h1 id="step3-title" class="wizard-title">导出华为备忘录到本地，并自动体检</h1>
+            <p class="wizard-sub">先将笔记与图片完整下载到本地中转目录（支持断点续传），导出完成后自动扫描笔记形态，并检查目标平台是否存在同名分组冲突。</p>
+          </div>
+
+          <div class="group-card">
+            <div class="list-row action-banner">
+              <div>
+                <div id="lbl-step1" class="acc-name">导出华为备忘录到本地</div>
+                <div class="acc-desc">首次体验也可先点「仅试导 5 条」快速验证；若中途网络波动导致少量失败，点「补齐缺失」即可。</div>
+              </div>
+              <div class="row-actions">
+                <button id="btn-exp-all" class="btn btn-primary" type="button">开始导出全部</button>
+                <button id="btn-exp-patch" class="btn btn-pill" type="button">补齐缺失</button>
+                <button id="btn-exp-test" class="btn btn-ghost" type="button">仅试导 5 条</button>
+                <button id="btn-scan" class="btn btn-ghost" type="button">重新扫描</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 扫描结果：8类形态 + 同名分组策略 -->
+          <div id="preflight-empty" class="empty-card" style="margin-top:12px;">
+            <p class="empty-title">等待导出与体检</p>
+            <p class="empty-desc">点击上方「开始导出全部」后，这里会自动展示所有笔记类型统计和同名分组冲突策略。</p>
+          </div>
+
+          <div id="preflight-card" style="display:none;margin-top:12px;">
+            <div class="section-head">
+              <span class="section-title">① 自动检索到的 8 类笔记覆盖情况</span>
+              <span id="preflight-summary" class="status-tag tag-ok">已扫描</span>
+            </div>
+            <div class="group-card">
+              <div class="list-row">
+                <div id="type-chips" class="chip-grid"></div>
+              </div>
+            </div>
+
+            <div class="section-head" style="margin-top:14px;">
+              <span id="conflict-title" class="section-title">② 同名分组冲突策略</span>
+              <span class="section-meta">当来源与目标平台存在同名分组时的处理方式</span>
+            </div>
+            <div class="group-card">
+              <div class="list-row conflict-toolbar">
+                <label class="radio-item">
+                  <input type="radio" name="conflict-strategy" value="suffix" checked />
+                  <span>加后缀新建分组（隔离最安全）</span>
+                </label>
+                <input id="conflict-suffix" class="field-input suffix-input" type="text" value="（华为迁移）" />
+                <label class="radio-item">
+                  <input type="radio" name="conflict-strategy" value="merge" />
+                  <span>直接合并到目标现有同名分组</span>
+                </label>
+              </div>
+              <div id="conflict-list" class="conflict-wrap"></div>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button id="btn-step3-prev" class="btn btn-ghost" type="button">← 上一步</button>
+            <button id="btn-step3-next" class="btn btn-accent-solid" type="button">下一步：全类型代表试迁 →</button>
+          </div>
+        </section>
+
+        <!-- ================= STEP 4：全类型代表试迁与确认 ================= -->
+        <section id="view-step4" class="view">
+          <div class="wizard-hero">
+            <div class="wizard-kicker">STEP 4 OF 5</div>
+            <h1 class="wizard-title">正式迁移前：全类型代表试迁与核对</h1>
+            <p class="wizard-sub">程序已自动从你的笔记中为每种存在的形态（纯文字、图文、HEIC、高清大图、原生待办、涂鸦、附件等）各挑出 1 条代表样本。建议先迁入「迁移测试」分组在手机和网页核对效果，再做全量迁移。</p>
+          </div>
+
+          <div class="group-card">
+            <div class="list-row action-banner">
+              <div>
+                <div id="sample-title" class="acc-name">全类型代表样本试迁（写入「迁移测试」分组）</div>
+                <div class="acc-desc">试迁不计入正式进度，不会污染你的原有分组。核对完可一键清理测试分组。</div>
+              </div>
+              <div class="row-actions">
+                <button id="btn-imp-test" class="btn btn-primary" type="button">执行全类型代表试迁</button>
+                <button id="btn-del-test-group" class="btn btn-ghost" type="button">清理「迁移测试」分组</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sample-empty" class="empty-card" style="margin-top:12px;">
+            <p class="empty-title">暂无代表样本</p>
+            <p class="empty-desc">请先在第 3 步完成导出或扫描，程序会自动为你挑选覆盖全部类型的代表样本。</p>
+          </div>
+
+          <div id="sample-block" class="group-card table-card" style="display:none;margin-top:12px;">
+            <div id="sample-table-wrap" class="table-wrap"></div>
+            <div class="confirm-bar">
+              <label class="confirm-chk">
+                <input id="chk-test-confirmed" type="checkbox" />
+                <span id="confirm-chk-text">我已在目标平台网页/手机端检查上述全部类型样本（原生待办可勾选、大标题、空行与高清图片正常），确认进入全量迁移</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button id="btn-step4-prev" class="btn btn-ghost" type="button">← 上一步</button>
+            <div class="row-actions">
+              <button id="btn-step4-skip" class="btn btn-ghost" type="button">跳过试迁，直接去第 5 步</button>
+              <button id="btn-confirm-go" class="btn btn-accent-solid" type="button" disabled>确认无误，进入第 5 步 →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= STEP 5：全量迁移、审查报告与清理隐私 ================= -->
+        <section id="view-step5" class="view">
+          <div class="wizard-hero">
+            <div class="wizard-kicker">STEP 5 OF 5</div>
+            <h1 id="step5-title" class="wizard-title">开始全量迁移，并在完成后清理隐私</h1>
+            <p class="wizard-sub">确认下方迁移配置无误后即可开始全量写入（按原时间从旧到新顺序迁入，支持随时安全暂停与断点续传）。结束后会自动生成审查报告。</p>
+          </div>
+
+          <!-- 迁移前汇总卡片 -->
+          <div class="group-card">
+            <div class="list-row summary-grid">
+              <div class="sum-item">
+                <span class="sum-k">迁移方向</span>
+                <span id="sum-direction" class="sum-v">华为备忘录 → OPPO 便签</span>
+              </div>
+              <div class="sum-item">
+                <span class="sum-k">本地中转目录</span>
+                <span id="sum-dir" class="sum-v">未选择</span>
+              </div>
+              <div class="sum-item">
+                <span class="sum-k">本地待迁笔记</span>
+                <span id="sum-notes" class="sum-v">尚未扫描</span>
+              </div>
+              <div class="sum-item">
+                <span class="sum-k">同名分组策略</span>
+                <span id="sum-conflict" class="sum-v">加后缀新建</span>
+              </div>
+            </div>
+
+            <div class="list-row action-banner">
+              <div>
+                <div id="lbl-step3" class="acc-name">正式全量迁入 OPPO（含全部分组）</div>
+                <div class="acc-desc">若你跳过了第 3 步导出，也可直接点「一键从头导出并全量迁入」。</div>
+              </div>
+              <div class="row-actions">
+                <button id="btn-imp-all" class="btn btn-accent-solid" type="button">开始全量迁入 OPPO</button>
+                <button id="btn-oneclick" class="btn btn-pill" type="button">一键导出并全量迁入</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 完成后审查报告入口条 -->
+          <div id="step5-audit-callout" class="callout" style="display:none;">
+            <span id="step5-audit-text"></span>
+            <button id="btn-step5-open-audit" class="btn btn-pill" type="button">查看完整审查报告 →</button>
+          </div>
+
+          <!-- 收尾隐私清理引导卡 -->
+          <div class="section-head" style="margin-top:16px;">
+            <span class="section-title">迁移核对完毕后的隐私收尾（重要）</span>
+          </div>
+          <div class="group-card">
+            <div class="list-row finish-step-row">
+              <div class="finish-num">1</div>
+              <div class="acc-body">
+                <div class="acc-name">在官方登录窗口内手动点击「退出登录」</div>
+                <div class="acc-desc">撤销华为 / OPPO 云端会话 Token（公共电脑或借用他人电脑时尤为重要）。</div>
+              </div>
+              <div class="row-actions">
+                <button id="btn-reopen-hw" class="btn btn-ghost" type="button">打开华为窗</button>
+                <button id="btn-reopen-oppo" class="btn btn-ghost" type="button">打开 OPPO 窗</button>
+              </div>
+            </div>
+            <div class="list-row finish-step-row">
+              <div class="finish-num">2</div>
+              <div class="acc-body">
+                <div class="acc-name">一键清理本地内存会话与明文中转目录</div>
+                <div class="acc-desc">彻底销毁本机所有临时会话，并可一键永久删除本地导出的明文笔记和图片文件夹（不进回收站）。</div>
+              </div>
+              <div class="row-actions">
+                <button id="btn-wipe-step5" class="btn btn-danger-soft" type="button">一键清理隐私数据</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wizard-nav">
+            <button id="btn-step5-prev" class="btn btn-ghost" type="button">← 返回第 4 步</button>
+            <span class="wizard-tip">所有登录会话仅存在于内存，关闭软件时临时缓存目录自动删除。</span>
+          </div>
+        </section>
+
+        <!-- ================= 辅助视图：审查报告 ================= -->
+        <section id="view-audit" class="view">
+          <div class="section-head">
+            <span class="section-title">格式不兼容 / 未完全迁移笔记清单</span>
+            <div class="row-actions">
+              <div class="seg seg-sm" id="audit-filter-seg">
+                <button class="seg-btn active" data-filter="all" type="button">全部</button>
+                <button class="seg-btn" data-filter="error" type="button">失败/缺失</button>
+                <button class="seg-btn" data-filter="warning" type="button">降级/提醒</button>
+              </div>
+              <button id="btn-copy-audit" class="btn btn-pill" type="button">复制报告</button>
+              <button id="btn-open-audit" class="btn btn-ghost" type="button">打开 .md</button>
+            </div>
+          </div>
+
+          <div id="audit-empty" class="empty-card">
+            <p class="empty-title">尚未生成审查报告</p>
+            <p class="empty-desc">完成第 5 步全量迁移后，所有失败项、非图片附件（other_files）、涂鸦静态预览、超大图压缩及格式降级笔记都会自动汇总在这里。</p>
+          </div>
+
+          <div id="audit-card" style="display:none;">
+            <div id="audit-stats" class="audit-stats"></div>
+            <div class="group-card table-card">
+              <div id="audit-table-wrap" class="table-wrap table-tall"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 辅助视图：运行日志 ================= -->
+        <section id="view-logs" class="view">
+          <div class="section-head">
+            <span class="section-title">实时运行日志</span>
+            <div class="row-actions">
+              <button id="btn-copy-log" class="btn btn-pill" type="button">复制日志</button>
+              <button id="btn-clear-log" class="btn btn-ghost" type="button">清空</button>
+            </div>
+          </div>
+          <div class="group-card log-card">
+            <div class="log-box" id="log-box"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 底部常驻精简进度条 -->
+      <footer class="status-footer">
+        <div class="foot-progress">
+          <div class="foot-head">
+            <span id="prog-stage" class="foot-stage">第 1 步：请先登录华为和 OPPO 账号。</span>
+            <span id="prog-stats" class="foot-stats"></span>
+            <span id="prog-pct" class="foot-pct">0%</span>
+          </div>
+          <div class="progress-track"><div id="prog-bar" class="progress-bar"></div></div>
+        </div>
+        <button id="btn-cancel" class="btn btn-danger-solid" type="button" style="display:none;">安全暂停</button>
+      </footer>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

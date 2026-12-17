@@ -1,0 +1,50 @@
+{
+  "name": "huawei-oppo-notes-migrator",
+  "version": "1.0.0",
+  "author": "Open Source Contributors",
+  "description": "华为备忘录 ⇄ OPPO 便签 双向本地桌面迁移工具（单文件便携版）",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "heic-convert": "^2.1.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.huawei-oppo-notes-migrator",
+    "productName": "HuaweiOppoNotesMigrator",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/libheif-js/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "!dist/**"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable.exe"
+    }
+  }
+}
