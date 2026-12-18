@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('bridge', {
   chooseExportDir: () => ipcRenderer.invoke('choose-export-dir'),
+  getAutoWorkDir: (direction) => ipcRenderer.invoke('get-auto-work-dir', direction),
+  clearAutoWorkDir: (direction) => ipcRenderer.invoke('clear-auto-work-dir', direction),
   openFolder: (dir) => ipcRenderer.invoke('open-folder', dir),
   openFile: (filePath) => ipcRenderer.invoke('open-file', filePath),
   hasLocalExport: (dir) => ipcRenderer.invoke('has-local-export', dir),

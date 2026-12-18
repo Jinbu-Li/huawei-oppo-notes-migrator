@@ -317,6 +317,22 @@ app.whenReady().then(() => {
     return false;
   });
 
+  ipcMain.handle('get-auto-work-dir', async (_, direction = 'hw2oppo') => {
+    const safeDir = direction === 'oppo2hw' ? 'work_oppo2hw' : 'work_hw2oppo';
+    const dir = path.join(runtimeUserData, safeDir);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  });
+
+  ipcMain.handle('clear-auto-work-dir', async (_, direction = 'hw2oppo') => {
+    if (activeTask) throw new Error('已有任务正在运行中');
+    const safeDir = direction === 'oppo2hw' ? 'work_oppo2hw' : 'work_hw2oppo';
+    const dir = path.join(runtimeUserData, safeDir);
+    if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  });
+
   ipcMain.handle('has-local-export', async (_, dir) => {
     if (!dir) return false;
     const notesDir = path.join(dir, 'notes');
@@ -473,6 +489,12 @@ app.whenReady().then(() => {
     sendLoginUpdate('oppo', { loggedIn: false, reason: '已清理会话' });
 
     let deletedDir = false;
+    for (const sub of ['work_hw2oppo', 'work_oppo2hw']) {
+      const autoDir = path.join(runtimeUserData, sub);
+      if (fs.existsSync(autoDir)) {
+        try { fs.rmSync(autoDir, { recursive: true, force: true }); } catch {}
+      }
+    }
     if (deleteExportDir && exportDir && fs.existsSync(exportDir)) {
       // 安全保护：禁止误删盘符根目录
       const resolved = path.resolve(exportDir);

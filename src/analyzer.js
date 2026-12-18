@@ -216,9 +216,12 @@ function analyzeLocalExport(exportDir) {
     reasons: [`导出阶段失败：${err}`]
   }));
 
+  const totalImages = classified.reduce((sum, c) => sum + (c.info?.meta?.imgCount || 0), 0);
+
   return {
     sourcePlatform: detectedSource,
     totalNotes: notes.length,
+    totalImages,
     localFolders,
     categories,
     representativeSamples: [...pickedMap.values()],

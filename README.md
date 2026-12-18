@@ -5,7 +5,7 @@
 <p align="center"><strong>换了手机，把备忘录和便签完整带走。</strong></p>
 <p align="center">华为云空间 ⇄ OPPO 欢太云 · 原图无损直传 · 纯本地免费开源</p>
 <p align="center">
-  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.0.0">下载 Windows 版</a> ·
+  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.1.0">下载 Windows 版</a> ·
   <a href="docs/GUIDE.md">使用指南</a> ·
   <a href="docs/COMPATIBILITY.md">兼容性说明</a> ·
   <a href="docs/VERIFICATION.md">验证记录</a> ·
@@ -21,9 +21,9 @@
 
 换了手机品牌，旧备忘录和便签却留在原来的云端。本工具是一款纯本地运行的 Windows 桌面软件，帮助你在 **华为云空间「备忘录」** 与 **OPPO 欢太云「便签」**（适用 OPPO / 一加 / 真我）之间双向迁移图文、分组、原生可勾选待办与行内富文本，同时保留本地备份与完整审查报告。
 
-当前版本为 **v1.0.0 正式版**，双端读写流程均已完成实测，详细支持范围与格式差异见下文。
+当前版本为 **v1.1.0 正式版**，升级为「登录双端 → 一键迁移」极简 2 步直迁体验，详细支持范围与格式差异见下文。
 
-![真实前端界面：5 步新手向导与顶部双向切换，初始未登录状态](assets/preview-wizard.png)
+![真实前端界面：2 步一键迁移与顶部双向切换，初始未登录状态](assets/preview-wizard.png)
 
 *真实前端运行截图（初始未登录态），未连接真实账号或发送云端请求。*
 
@@ -44,13 +44,12 @@
 
 ## 快速上手
 
-软件内置 **5 步新手向导**，建议按 **登录 → 导出与试迁 → 全量迁移与清理** 的顺序操作：
+整个迁移只需 **2 步**，无需手动建文件夹，也不会强迫走繁琐测试步骤：
 
-1. **下载运行。** 下载 [Windows 单文件便携版](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.0.0/HuaweiOppoNotesMigrator-1.0.0-Portable.exe) 并双击启动（免安装，无需 Node.js 或 FFmpeg；首次启动自动解包约 2～3 秒）。
-2. **导出并先做代表试迁。** 登录华为与 OPPO 官方页面 → 选择一个本地空文件夹 → 导出来源数据并自动体检 → 点击「执行代表样本试迁」，程序会自动为每种笔记类型抽 1 条写入 `迁移测试` 分组，方便在目标端手机和网页先核对效果。
-3. **全量迁移并清理隐私。** 核对无误后开始全量迁移（支持随时暂停与断点续传），完成后查阅审查报告；最后在官方页面手动退出账号，并点击「一键清理隐私数据」删除本地明文中转目录。
+1. **下载运行并登录双端。** 下载 [Windows 单文件便携版](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.1.0/HuaweiOppoNotesMigrator-1.1.0-Portable.exe) 双击启动（免安装，无需 Node.js 或 FFmpeg；首次启动自动解包约 2～3 秒），在首页分别扫码登录华为云空间与 OPPO 欢太云（就绪后登录窗自动关闭）。
+2. **点击「开始一键迁移」。** 程序自动在临时安全工作区读取来源笔记并弹出轻量确认清单（展示笔记数、图片数、同名分组冲突处理方式）；直接点 **「立即迁移全部」** 即可一口气写入目标云端（谨慎用户也可点旁边的「仅试迁代表样本（可选）」）。完成后在官方页面退出登录，并点「清理隐私」销毁临时会话。
 
-迁移向目标云端新增笔记，不会删除来源笔记。每一步的详细说明见 [使用指南](docs/GUIDE.md)。
+迁移向目标云端新增笔记，不会删除来源笔记。每一步的详细说明与独立本地备份方式见 [使用指南](docs/GUIDE.md)。
 
 ## 用它做什么
 
@@ -68,13 +67,13 @@
 
 | 文件 | 大小 | 使用方式 |
 | --- | :---: | --- |
-| [HuaweiOppoNotesMigrator-1.0.0-Portable.exe](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.0.0/HuaweiOppoNotesMigrator-1.0.0-Portable.exe) | 76.02 MB | 单文件便携版，下载后直接双击运行（免安装、无杂乱 `.dll` 目录） |
+| [HuaweiOppoNotesMigrator-1.1.0-Portable.exe](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.1.0/HuaweiOppoNotesMigrator-1.1.0-Portable.exe) | 76.10 MB | 单文件便携版，下载后直接双击运行（免安装、无杂乱 `.dll` 目录） |
 | [源码与自建](README-development.md) | — | 克隆仓库运行 `npm install && npm test && npm start` 或 `npm run pack` 自行构建 |
 
-- **v1.0.0 便携版 SHA-256**：`ff176d64794545c7836dd1a9aca84314551268743e718400ee8cbc0fe5ec3854`
+- **v1.1.0 便携版 SHA-256**：`813d3165394fd90e4b3a68abdaa197d367e7db57db98cc4a6702ce521eefc4ec`
 - Release 页面底部的 `Source code (zip / tar.gz)` 为 GitHub 自动生成的源码包，普通用户下载上方 `.exe` 即可。
 
-[查看 v1.0.0 发布页](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.0.0) · [变更日志](CHANGELOG.md)
+[查看 v1.1.0 发布页](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.1.0) · [变更日志](CHANGELOG.md)
 
 ## 开始迁移
 

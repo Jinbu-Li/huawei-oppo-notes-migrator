@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-18
+
+### Changed
+- **2-Step Direct Migration UX**: Replaced the 5-step wizard with a streamlined single-page flow (`Login Both Accounts → Click Start One-Click Migration`), removing forced empty-folder picking and mandatory pre-migration sample gates.
+- **Automatic Ephemeral Workspace**: Direct migration now automatically manages a session-scoped temporary workspace inside `os.tmpdir()` that is cleaned up automatically on exit or privacy wipe; standalone local folder backup is decoupled into a dedicated **本地备份** tab.
+- **Confirmation Modal**: Clicking **开始一键迁移** fetches source notes, runs preflight + duplicate group conflict detection, and presents a concise summary modal with direct **立即迁移全部** and optional **仅试迁代表样本** actions.
+- **Collapsible Advanced Options**: Default optimal settings (HD original priority, 95-quality WASM HEIC decoding, native checkable to-dos, suffix conflict isolation) are tucked into a quiet collapsible drawer to keep the main surface focused.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

@@ -1,919 +1,782 @@
 const $ = (id) => document.getElementById(id);
 
+if (navigator.userAgent.includes('Windows')) {
+  document.documentElement.classList.add('win');
+}
+
+const DIRECTION_META = {
+  hw2oppo: {
+    sourcePlatform: 'huawei',
+    sourceName: '华为备忘录',
+    targetName: 'OPPO 便签',
+    defaultSuffix: '（华为迁移）',
+    desc: '当前方向：从华为备忘录直接迁入 OPPO / 一加 / 真我便签。保留原云端笔记不删除，登录态仅存在内存中，关闭即销毁。',
+    backupDesc: '仅需登录华为账号，即可把全部华为备忘录正文、原图、HEIC 原件与非图片附件导出到本地文件夹。'
+  },
+  oppo2hw: {
+    sourcePlatform: 'oppo',
+    sourceName: 'OPPO 便签',
+    targetName: '华为备忘录',
+    defaultSuffix: '（OPPO迁移）',
+    desc: '当前方向：从 OPPO / 一加 / 真我便签直接迁入华为备忘录。保留原云端笔记不删除，登录态仅存在内存中，关闭即销毁。',
+    backupDesc: '仅需登录 OPPO 账号，即可把全部 OPPO 便签正文、原图与附件导出到本地文件夹。'
+  }
+};
+
 const VIEW_TITLES = {
-  step1: '第 1 步 · 登录双端账号',
-  step2: '第 2 步 · 选择中转目录与偏好',
-  step3: '第 3 步 · 导出笔记与体检',
-  step4: '第 4 步 · 全类型代表试迁与确认',
-  step5: '第 5 步 · 全量迁移与清理隐私',
+  migrate: '一键迁移',
+  backup: '本地备份',
   audit: '审查报告',
   logs: '运行日志'
 };
 
 const state = {
-  view: 'step1',
-  theme: 'auto', // 'auto' | 'light' | 'dark'
-  direction: 'hw2oppo', // 'hw2oppo' | 'oppo2hw'
-  exportDir: '',
-  hwLoggedIn: false,
+  direction: 'hw2oppo',
+  activeView: 'migrate',
+  hwLogged: false,
   hwHasUserId: false,
-  oppoLoggedIn: false,
+  oppoLogged: false,
+  customWorkDir: '',
+  backupDir: '',
+  activeWorkDir: '',
+  fetchedReadyByDir: {}, // direction -> workDir
+  hasTestGroupRun: false,
   busy: false,
   analysis: null,
   conflicts: [],
   groupOverrides: {},
-  testCompleted: false,
-  fullCompleted: false,
   lastAuditReport: null,
-  auditFilter: 'all'
+  auditFilter: 'all',
+  theme: 'auto'
 };
 
-function dirMeta() {
-  if (state.direction === 'oppo2hw') {
-    return {
-      srcKey: 'oppo',
-      dstKey: 'huawei',
-      srcName: 'OPPO 便签',
-      dstName: '华为备忘录',
-      srcShort: 'OPPO',
-      dstShort: '华为',
-      defaultSuffix: '（OPPO迁移）'
-    };
-  }
-  return {
-    srcKey: 'huawei',
-    dstKey: 'oppo',
-    srcName: '华为备忘录',
-    dstName: 'OPPO 便签',
-    srcShort: '华为',
-    dstShort: 'OPPO',
-    defaultSuffix: '（华为迁移）'
-  };
+const logBox = $('logBox');
+const progressBar = $('progressBar');
+const progressStage = $('progressStage');
+const progressStats = $('progressStats');
+const progressPct = $('progressPct');
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function escHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function setStepDone(num, done) {
-  const dot = $(`step-dot-${num}`);
-  if (!dot) return;
-  dot.classList.toggle('done', Boolean(done));
-  dot.textContent = done ? '✓' : String(num);
-}
-
-function updateWizardIndicators() {
-  const m = dirMeta();
-
-  // Step 1: Dual login status
-  const loginCount = (state.hwLoggedIn ? 1 : 0) + (state.oppoLoggedIn ? 1 : 0);
-  const bothReady = state.hwLoggedIn && state.oppoLoggedIn;
-  setStepDone(1, bothReady);
-  const b1 = $('nav-badge-step1');
-  b1.textContent = bothReady ? '就绪' : `${loginCount}/2`;
-  b1.className = `nav-badge ${bothReady ? '' : ''}`;
-
-  const bar1 = $('step1-status-bar');
-  const txt1 = $('step1-status-text');
-  if (bothReady) {
-    bar1.className = 'readiness-bar ready';
-    txt1.textContent = state.hwHasUserId
-      ? '✅ 华为与 OPPO 双账号均已就绪，可以点击右下角「下一步：选择中转目录」继续！'
-      : '✅ 双账号已登录（华为图片权限正在自动激活中），可以点击右下角「下一步」继续。';
-  } else {
-    bar1.className = 'readiness-bar';
-    const parts = [
-      state.hwLoggedIn ? '✅ 华为已登录' : '⏳ 等待登录华为云空间',
-      state.oppoLoggedIn ? '✅ OPPO 已登录' : '⏳ 等待登录 OPPO 便签'
-    ];
-    txt1.textContent = parts.join('　·　');
-  }
-
-  // Step 2: Export dir chosen
-  const hasDir = Boolean(state.exportDir);
-  setStepDone(2, hasDir);
-  const b2 = $('nav-badge-step2');
-  b2.style.display = hasDir ? 'inline-block' : 'none';
-  b2.textContent = hasDir ? '已选' : '';
-
-  // Step 3: Exported & analyzed
-  const hasAnalysis = Boolean(state.analysis && state.analysis.totalNotes > 0);
-  setStepDone(3, hasAnalysis);
-  const b3 = $('nav-badge-step3');
-  if (hasAnalysis) {
-    b3.style.display = 'inline-block';
-    b3.textContent = `${state.analysis.totalNotes}条`;
-    b3.className = `nav-badge ${state.conflicts.length ? 'warn' : ''}`;
-  } else {
-    b3.style.display = 'none';
-  }
-
-  // Step 4: Test confirmed
-  const testConfirmed = Boolean(state.testCompleted && $('chk-test-confirmed').checked);
-  setStepDone(4, testConfirmed);
-  const b4 = $('nav-badge-step4');
-  if (testConfirmed) {
-    b4.style.display = 'inline-block';
-    b4.textContent = '已确认';
-    b4.className = 'nav-badge';
-  } else if (state.testCompleted) {
-    b4.style.display = 'inline-block';
-    b4.textContent = '待核对';
-    b4.className = 'nav-badge warn';
-  } else if (state.analysis?.representativeSamples?.length) {
-    b4.style.display = 'inline-block';
-    b4.textContent = `${state.analysis.representativeSamples.length}样本`;
-    b4.className = 'nav-badge';
-  } else {
-    b4.style.display = 'none';
-  }
-
-  // Step 5: Full migration completed + live summary
-  setStepDone(5, state.fullCompleted);
-  const b5 = $('nav-badge-step5');
-  b5.style.display = state.fullCompleted ? 'inline-block' : 'none';
-  b5.textContent = state.fullCompleted ? '完成' : '';
-
-  $('sum-direction').textContent = `${m.srcName} → ${m.dstName}`;
-  $('sum-dir').textContent = state.exportDir || '尚未选择（请回第 2 步选择）';
-  $('sum-notes').textContent = state.analysis ? `${state.analysis.totalNotes} 条（${state.analysis.localFolders.length} 个分组）` : '尚未导出或扫描';
-  const strat = getConflictStrategy();
-  const sfx = $('conflict-suffix').value.trim() || m.defaultSuffix;
-  $('sum-conflict').textContent = state.conflicts.length
-    ? (strat === 'merge' ? `发现 ${state.conflicts.length} 个冲突 · 合并到现有同名分组` : `发现 ${state.conflicts.length} 个冲突 · 加后缀「${sfx}」新建`)
-    : (strat === 'merge' ? '无冲突（策略：合并同名分组）' : `无冲突（策略：加后缀「${sfx}」）`);
-}
-
-function switchView(name) {
-  if (!VIEW_TITLES[name]) return;
-  state.view = name;
-  $('view-title').textContent = VIEW_TITLES[name];
-  document.querySelectorAll('.nav-item').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === name);
-  });
-  document.querySelectorAll('.view').forEach(v => {
-    v.classList.toggle('active', v.id === `view-${name}`);
-  });
-  if (name === 'logs') {
-    $('nav-dot-logs').style.display = 'none';
-    const box = $('log-box');
-    box.scrollTop = box.scrollHeight;
-  }
-  updateWizardIndicators();
-}
-
-function applyTheme(mode) {
-  state.theme = mode;
-  const root = document.documentElement;
-  if (mode === 'auto') {
-    delete root.dataset.theme;
-    $('theme-label').textContent = '自动';
-  } else if (mode === 'light') {
-    root.dataset.theme = 'light';
-    $('theme-label').textContent = '浅色';
-  } else {
-    root.dataset.theme = 'dark';
-    $('theme-label').textContent = '深色';
-  }
+function getDirMeta() {
+  return DIRECTION_META[state.direction];
 }
 
 function appendLog(msg) {
-  const box = $('log-box');
-  const now = new Date();
-  const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
-  box.textContent += `[${ts}] ${msg}\n`;
-  box.scrollTop = box.scrollHeight;
-  if (state.view !== 'logs') $('nav-dot-logs').style.display = 'inline-block';
+  if (!msg) return;
+  const ts = new Date().toTimeString().slice(0, 8);
+  logBox.textContent += `[${ts}] ${msg}\n`;
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function setProgress({ stage, current, total, statsText }) {
+  if (stage) progressStage.textContent = stage;
+  if (typeof current === 'number' && typeof total === 'number' && total > 0) {
+    const pct = Math.min(100, Math.round((current / total) * 100));
+    progressBar.style.width = `${pct}%`;
+    progressPct.textContent = `${pct}%`;
+  }
+  if (statsText !== undefined) progressStats.textContent = statsText;
+}
+
+function switchView(viewName) {
+  state.activeView = viewName;
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.view === viewName);
+  });
+  document.querySelectorAll('.view').forEach(el => {
+    el.classList.toggle('active', el.id === `view-${viewName}`);
+  });
+  $('viewTitle').textContent = VIEW_TITLES[viewName] || '一键迁移';
+}
+
+/* ---- Theme (auto / light / dark) ---- */
+const THEME_CYCLE = ['auto', 'light', 'dark'];
+const THEME_LABELS = { auto: '自动', light: '浅色', dark: '深色' };
+
+function applyTheme(mode) {
+  state.theme = THEME_CYCLE.includes(mode) ? mode : 'auto';
+  if (state.theme === 'auto') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', state.theme);
+  }
+  $('themeLabel').textContent = THEME_LABELS[state.theme];
+  try { localStorage.setItem('migrator_theme', state.theme); } catch {}
+}
+
+function updateMainControls() {
+  const readyCount = (state.hwLogged ? 1 : 0) + (state.oppoLogged ? 1 : 0);
+  const bothReady = state.hwLogged && state.oppoLogged;
+  const meta = getDirMeta();
+
+  const badge = $('badgeReady');
+  badge.textContent = `${readyCount}/2`;
+  badge.classList.toggle('ok', bothReady);
+
+  $('btnDirectMigrate').disabled = state.busy || !bothReady;
+  $('btnReFetch').disabled = state.busy || !bothReady;
+  $('btnCleanTestMain').disabled = state.busy || !bothReady;
+
+  const hasCached = Boolean(state.fetchedReadyByDir[state.direction]);
+  $('btnReFetch').hidden = !hasCached;
+  $('btnCleanTestMain').hidden = !state.hasTestGroupRun;
+
+  if (bothReady) {
+    $('heroActionTitle').textContent = `双端已就绪：可一键将${meta.sourceName}迁入${meta.targetName}`;
+    $('heroActionDesc').textContent = hasCached
+      ? '本次会话已拉取过来源笔记，点击右侧按钮可直接打开确认清单开始写入（或点「重新拉取」刷新云端最新变动）。'
+      : '无需手动建文件夹：点击开始后将自动读取来源笔记并弹出确认清单，确认后直接写入目标云端。';
+    $('btnDirectMigrate').textContent = hasCached ? '打开迁移清单' : '开始一键迁移';
+  } else {
+    const missing = [];
+    if (!state.hwLogged) missing.push('华为云空间');
+    if (!state.oppoLogged) missing.push('OPPO 便签');
+    $('heroActionTitle').textContent = `还差登录：${missing.join('、')}`;
+    $('heroActionDesc').textContent = '在上方拉起官方网页扫码登录即可；登录态仅保留在内存中，关闭程序自动清空。';
+    $('btnDirectMigrate').textContent = '开始一键迁移';
+  }
+
+  $('btnBackupAll').disabled = state.busy;
+  $('btnBackupPatch').disabled = state.busy;
+  $('btnImportFromBackup').disabled = state.busy;
+  $('btnPause').disabled = !state.busy;
 }
 
 function setBusy(busy) {
   state.busy = busy;
-  const ids = [
-    'dir-hw2oppo', 'dir-oppo2hw',
-    'btn-choose-dir', 'btn-exp-test', 'btn-exp-all', 'btn-exp-patch',
-    'btn-scan', 'btn-imp-test', 'btn-imp-all', 'btn-oneclick',
-    'btn-wipe', 'btn-wipe-step5',
-    'btn-hw-logout', 'btn-oppo-logout', 'btn-del-test-group'
+  const lockIds = [
+    'btnDirHw2Oppo', 'btnDirOppo2Hw',
+    'btnWipePrivacy', 'btnPickCustomDir', 'btnClearCustomDir',
+    'btnPickBackupDir', 'btnModalRunAll', 'btnModalRunTest',
+    'btnResultWipe'
   ];
-  for (const id of ids) {
+  for (const id of lockIds) {
     const el = $(id);
     if (el) el.disabled = busy;
   }
-  $('btn-confirm-go').disabled = busy || !$('chk-test-confirmed').checked;
-  $('btn-cancel').style.display = busy ? 'inline-flex' : 'none';
-}
-
-function applyDirectionUI(dir, silent = false) {
-  if (state.busy) return;
-  const prevSuffix = dirMeta().defaultSuffix;
-  state.direction = dir;
-  const m = dirMeta();
-
-  $('dir-hw2oppo').classList.toggle('active', dir === 'hw2oppo');
-  $('dir-hw2oppo').setAttribute('aria-selected', String(dir === 'hw2oppo'));
-  $('dir-oppo2hw').classList.toggle('active', dir === 'oppo2hw');
-  $('dir-oppo2hw').setAttribute('aria-selected', String(dir === 'oppo2hw'));
-  $('dir-tip').textContent = `当前方向：从${m.srcName}导出并迁入${m.dstName}。点击下方按钮拉起官方网页扫码登录，所有登录态仅保存在内存中，关闭程序即清空。`;
-
-  const hwRole = $('hw-role-badge');
-  const oppoRole = $('oppo-role-badge');
-  hwRole.textContent = dir === 'hw2oppo' ? '来源' : '目标';
-  hwRole.className = `role-tag ${dir === 'hw2oppo' ? 'role-src' : 'role-dst'}`;
-  oppoRole.textContent = dir === 'hw2oppo' ? '目标' : '来源';
-  oppoRole.className = `role-tag ${dir === 'hw2oppo' ? 'role-dst' : 'role-src'}`;
-
-  $('step3-title').textContent = `导出${m.srcName}到本地，并自动体检`;
-  $('lbl-step1').textContent = `导出${m.srcName}到本地`;
-  $('btn-exp-all').textContent = `开始导出全部${m.srcShort}`;
-  $('sample-title').textContent = `全类型代表样本试迁（写入${m.dstShort}「迁移测试」分组）`;
-  $('confirm-chk-text').textContent = `我已在${m.dstName}网页/手机端检查上述全部类型样本（原生待办可勾选、大标题、空行与高清图片正常），确认进入全量迁移`;
-  $('step5-title').textContent = `开始全量迁入${m.dstShort}，并在完成后清理隐私`;
-  $('lbl-step3').textContent = `正式全量迁入${m.dstShort}（含全部分组）`;
-  $('btn-imp-all').textContent = `开始全量迁入${m.dstShort}`;
-
-  const sufInput = $('conflict-suffix');
-  if (!sufInput.value.trim() || sufInput.value.trim() === prevSuffix) {
-    sufInput.value = m.defaultSuffix;
-  }
-
-  state.conflicts = [];
-  state.groupOverrides = {};
-  state.testCompleted = false;
-  state.fullCompleted = false;
-  $('chk-test-confirmed').checked = false;
-  $('btn-confirm-go').disabled = true;
-
-  updateWizardIndicators();
-  if (!silent) {
-    appendLog(`🔀 已切换迁移方向为：${m.srcName} → ${m.dstName}`);
-    if (state.exportDir) {
-      window.bridge.hasLocalExport(state.exportDir).then((has) => {
-        if (has) runPreflightScan();
-      });
-    }
-  }
+  updateMainControls();
 }
 
 function getConflictStrategy() {
-  const checked = document.querySelector('input[name="conflict-strategy"]:checked');
-  return checked ? checked.value : 'suffix';
+  return document.querySelector('input[name="conflictStrategy"]:checked')?.value || 'suffix';
 }
 
 function getOptions() {
-  const m = dirMeta();
-  const overrides = {};
-  for (const [folder, cfg] of Object.entries(state.groupOverrides)) {
-    if (cfg.action === 'merge') overrides[folder] = { action: 'merge' };
-    else if (cfg.action === 'rename' && cfg.targetName?.trim()) {
-      overrides[folder] = { action: 'rename', targetName: cfg.targetName.trim() };
-    }
-  }
+  const meta = getDirMeta();
   return {
-    autoConvertHeic: $('opt-heic').checked,
-    preferOriginal: $('opt-orig').checked,
-    nativeTodos: $('opt-todo').checked,
-    fixTodos: $('opt-todo').checked,
-    appendTime: $('opt-time').checked,
+    preferOriginal: $('optPreferOriginal').checked,
+    autoConvertHeic: $('optAutoHeic').checked,
+    nativeTodos: $('optNativeTodos').checked,
+    fixTodos: $('optNativeTodos').checked,
+    appendTime: $('optAppendTime').checked,
     groupConflictStrategy: getConflictStrategy(),
-    groupConflictSuffix: $('conflict-suffix').value.trim() || m.defaultSuffix,
-    groupOverrides: overrides
+    groupConflictSuffix: ($('optConflictSuffix').value || '').trim() || meta.defaultSuffix,
+    groupOverrides: { ...state.groupOverrides }
   };
 }
 
-function isPlatformLoggedIn(platformKey) {
-  return platformKey === 'huawei' ? state.hwLoggedIn : state.oppoLoggedIn;
+function applyDirectionUI(dir) {
+  state.direction = dir === 'oppo2hw' ? 'oppo2hw' : 'hw2oppo';
+  const meta = getDirMeta();
+  const isOppo2Hw = state.direction === 'oppo2hw';
+
+  $('btnDirHw2Oppo').classList.toggle('active', !isOppo2Hw);
+  $('btnDirOppo2Hw').classList.toggle('active', isOppo2Hw);
+
+  $('directionDesc').textContent = meta.desc;
+  $('backupDesc').textContent = meta.backupDesc;
+
+  const list = $('accountsList');
+  const hwCard = $('hwAccountCard');
+  const oppoCard = $('oppoAccountCard');
+  if (isOppo2Hw) {
+    list.appendChild(oppoCard);
+    list.appendChild(hwCard);
+    $('oppoRoleBadge').textContent = '来源';
+    $('oppoRoleBadge').className = 'role-tag role-src';
+    $('hwRoleBadge').textContent = '目标';
+    $('hwRoleBadge').className = 'role-tag role-dst';
+  } else {
+    list.appendChild(hwCard);
+    list.appendChild(oppoCard);
+    $('hwRoleBadge').textContent = '来源';
+    $('hwRoleBadge').className = 'role-tag role-src';
+    $('oppoRoleBadge').textContent = '目标';
+    $('oppoRoleBadge').className = 'role-tag role-dst';
+  }
+
+  const sfxInput = $('optConflictSuffix');
+  if (!sfxInput.value || sfxInput.value === '（华为迁移）' || sfxInput.value === '（OPPO迁移）') {
+    sfxInput.value = meta.defaultSuffix;
+  }
+
+  state.groupOverrides = {};
+  state.analysis = null;
+  state.conflicts = [];
+  updateMainControls();
 }
 
 function updateLoginUI(platform, st) {
   if (platform === 'huawei') {
-    state.hwLoggedIn = Boolean(st?.loggedIn);
+    state.hwLogged = Boolean(st?.loggedIn);
     state.hwHasUserId = Boolean(st?.hasUserId);
-    const pill = $('hw-pill');
-    const info = $('hw-info');
-    const sDot = $('side-dot-hw');
-    const sTxt = $('side-txt-hw');
+    const pill = $('hwStatus');
+    const dot = $('miniDotHw');
+    const val = $('miniValHw');
     if (st?.loggedIn) {
       const ok = Boolean(st.hasUserId);
+      pill.innerHTML = `<span class="dot ${ok ? 'dot-ok' : 'dot-warn'}"></span>${ok ? '已就绪' : '已登录'}`;
       pill.className = `status-tag ${ok ? 'tag-ok' : 'tag-warn'}`;
-      pill.innerHTML = `<span class="dot ${ok ? 'dot-ok' : 'dot-warn'}"></span>${ok ? '已就绪' : '激活中'}`;
-      info.textContent = `已检测到 ${st.noteCount} 条华为备忘录、${st.folderCount} 个分组。${st.hint ? '\n⚠️ ' + st.hint : ''}`;
-      sDot.className = `dot ${ok ? 'dot-ok' : 'dot-warn'}`;
-      sTxt.textContent = `${st.noteCount} 条`;
+      dot.className = `dot ${ok ? 'dot-ok' : 'dot-warn'}`;
+      val.textContent = `${st.noteCount ?? 0} 条`;
+      $('hwMeta').textContent = `已检测到 ${st.noteCount ?? 0} 条华为备忘录、${st.folderCount ?? 0} 个分组。${st.hint ? ' ' + st.hint : ''}`;
     } else {
-      pill.className = 'status-tag tag-idle';
       pill.innerHTML = '<span class="dot dot-idle"></span>未登录';
-      info.textContent = '点击右侧拉起官方网页扫码登录；就绪后会自动关闭登录窗（手动关闭也不会掉登录）。';
-      sDot.className = 'dot dot-idle';
-      sTxt.textContent = '未登录';
+      pill.className = 'status-tag';
+      dot.className = 'dot dot-idle';
+      val.textContent = '未登录';
+      $('hwMeta').textContent = '点击右侧拉起官方网页扫码登录；就绪后会自动关闭登录窗（手动关闭也不会掉登录）。';
     }
   } else {
-    state.oppoLoggedIn = Boolean(st?.loggedIn);
-    const pill = $('oppo-pill');
-    const info = $('oppo-info');
-    const sDot = $('side-dot-oppo');
-    const sTxt = $('side-txt-oppo');
+    state.oppoLogged = Boolean(st?.loggedIn);
+    const pill = $('oppoStatus');
+    const dot = $('miniDotOppo');
+    const val = $('miniValOppo');
     if (st?.loggedIn) {
-      pill.className = 'status-tag tag-ok';
       pill.innerHTML = '<span class="dot dot-ok"></span>已就绪';
-      info.textContent = `已检测到 ${st.noteCount ?? 0} 条 OPPO 便签、${st.groupCount} 个自定义分组，随时可读写。`;
-      sDot.className = 'dot dot-ok';
-      sTxt.textContent = `${st.noteCount ?? 0} 条`;
-    } else if (st?.hint) {
-      pill.className = 'status-tag tag-warn';
-      pill.innerHTML = '<span class="dot dot-warn"></span>请点进「便签」';
-      info.textContent = `⚠️ ${st.hint}`;
-      sDot.className = 'dot dot-warn';
-      sTxt.textContent = '待进便签';
+      pill.className = 'status-tag tag-ok';
+      dot.className = 'dot dot-ok';
+      val.textContent = `${st.noteCount ?? 0} 条`;
+      $('oppoMeta').textContent = `已检测到 ${st.noteCount ?? 0} 条 OPPO 便签、${st.customGroupCount ?? 0} 个自定义分组。`;
     } else {
-      pill.className = 'status-tag tag-idle';
       pill.innerHTML = '<span class="dot dot-idle"></span>未登录';
-      info.textContent = '点击右侧拉起官方网页扫码登录并进入「便签」页；就绪后会自动关闭登录窗。';
-      sDot.className = 'dot dot-idle';
-      sTxt.textContent = '未登录';
+      pill.className = 'status-tag';
+      dot.className = 'dot dot-idle';
+      val.textContent = '未登录';
+      $('oppoMeta').textContent = '适用 OPPO / 一加 / 真我手机。扫码登录首页后会自动进入「便签」页并关闭窗口。';
     }
   }
-  updateWizardIndicators();
+  updateMainControls();
 }
 
-function requireDir() {
-  if (!state.exportDir) {
-    appendLog('⚠️ 请先在第 2 步选择一个本地中转文件夹（例如 桌面新建文件夹 或 C:\\notes-export）。');
-    switchView('step2');
-    return false;
+/* ---- Confirmation Modal Rendering ---- */
+function openMigrateModal(workDir, analysis, conflicts) {
+  const meta = getDirMeta();
+  state.activeWorkDir = workDir;
+  state.analysis = analysis;
+  state.conflicts = conflicts || [];
+
+  const imgCount = typeof analysis.totalImages === 'number' ? analysis.totalImages : 0;
+
+  $('modalTitle').textContent = `确认迁移：${meta.sourceName} → ${meta.targetName}`;
+  $('modalSub').textContent = `已读取 ${analysis.totalNotes} 条有效笔记。不会删除来源端原笔记，点击下方按钮即可写入目标云端。`;
+  $('kpiNotes').textContent = String(analysis.totalNotes || 0);
+  $('kpiImages').textContent = String(imgCount);
+  $('kpiFolders').textContent = String((analysis.localFolders || []).length);
+
+  // Type chips
+  const chips = (analysis.categories || []).map(cat => {
+    const cnt = cat.count || 0;
+    if (cnt === 0) return '';
+    const isWarn = ['graffiti', 'non_image_att', 'special_format', 'heic_photo', 'hd_or_large_img'].includes(cat.key);
+    return `<div class="type-chip ${isWarn ? 'warn' : 'active'}"><span>${esc(cat.label)}</span><span class="cnt">${cnt}</span></div>`;
+  }).filter(Boolean);
+  $('modalTypeGrid').innerHTML = chips.length
+    ? chips.join('')
+    : '<div class="type-chip active">常规笔记</div>';
+
+  // Duplicate group conflicts
+  const box = $('modalConflictList');
+  $('modalConflictTitle').textContent = conflicts.length
+    ? `检测到 ${conflicts.length} 个同名分组冲突（默认加后缀隔离，可在此调整）`
+    : '同名分组检测';
+
+  if (!conflicts.length) {
+    box.innerHTML = `<div class="conflict-ok">未发现同名分组冲突，所有自定义分组将按原名迁移，未分类原样归入未分类。</div>`;
+  } else {
+    const defaultStrat = getConflictStrategy();
+    const defaultSfx = ($('optConflictSuffix').value || '').trim() || meta.defaultSuffix;
+    box.innerHTML = conflicts.map(c => {
+      const ov = state.groupOverrides[c.folderName] || { action: 'default', targetName: `${c.folderName}${defaultSfx}` };
+      return `
+        <div class="conflict-row" data-folder="${esc(c.folderName)}">
+          <div>
+            <strong>${esc(c.folderName)}</strong>
+            <span style="color:var(--muted);margin-left:6px">（${c.localCount} 条笔记，与${esc(meta.targetName)}同名）</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <select class="ov-action">
+              <option value="default" ${ov.action === 'default' ? 'selected' : ''}>跟随默认（${defaultStrat === 'merge' ? '合并' : '加后缀 ' + esc(defaultSfx)}）</option>
+              <option value="rename" ${ov.action === 'rename' ? 'selected' : ''}>新建隔离分组</option>
+              <option value="merge" ${ov.action === 'merge' ? 'selected' : ''}>合并到现有同名</option>
+            </select>
+            <input type="text" class="ov-name" value="${esc(ov.targetName || (c.folderName + defaultSfx))}" style="width:140px;${ov.action === 'rename' ? '' : 'display:none'}" />
+          </div>
+        </div>`;
+    }).join('');
+
+    box.querySelectorAll('.conflict-row').forEach(row => {
+      const folder = row.dataset.folder;
+      const sel = row.querySelector('.ov-action');
+      const inp = row.querySelector('.ov-name');
+      const sync = () => {
+        inp.style.display = sel.value === 'rename' ? '' : 'none';
+        if (sel.value === 'default') delete state.groupOverrides[folder];
+        else state.groupOverrides[folder] = { action: sel.value, targetName: inp.value.trim() };
+      };
+      sel.addEventListener('change', sync);
+      inp.addEventListener('input', sync);
+    });
   }
-  return true;
-}
 
-function renderTypeChips(analysis) {
-  const wrap = $('type-chips');
-  wrap.innerHTML = '';
-  const warnKeys = new Set(['graffiti', 'non_image_att', 'special_format']);
-  for (const c of analysis.categories) {
-    const div = document.createElement('div');
-    const cls = c.count === 0 ? 'type-chip' : (warnKeys.has(c.key) ? 'type-chip warn' : 'type-chip active');
-    div.className = cls;
-    div.title = c.desc;
-    div.innerHTML = `${escHtml(c.label)}<span class="cnt">${c.count}</span>`;
-    wrap.appendChild(div);
-  }
-}
-
-function renderConflicts(conflicts, targetChecked) {
-  const m = dirMeta();
-  const wrap = $('conflict-list');
-  wrap.innerHTML = '';
-  if (!targetChecked) {
-    wrap.innerHTML = `<div class="conflict-info">登录${escHtml(m.dstShort)}账号后再次点「重新扫描」，即可自动比对${escHtml(m.dstShort)}现有分组。</div>`;
-    return;
-  }
-  if (!conflicts || !conflicts.length) {
-    wrap.innerHTML = `<div class="conflict-ok">✅ 未检测到同名分组冲突，所有${escHtml(m.srcShort)}分组均可在${escHtml(m.dstShort)}中直接按原名创建。</div>`;
-    return;
-  }
-
-  const suffix = $('conflict-suffix').value.trim() || m.defaultSuffix;
-  const globalStrategy = getConflictStrategy();
-
-  for (const cf of conflicts) {
-    const ov = state.groupOverrides[cf.folderName] || { action: 'default', targetName: `${cf.folderName}${suffix}` };
-    const row = document.createElement('div');
-    row.className = 'conflict-row';
-
-    const left = document.createElement('div');
-    const defaultTarget = globalStrategy === 'merge' ? `合并到「${cf.folderName}」` : `新建「${cf.folderName}${suffix}」`;
-    left.innerHTML = `<span class="tag tag-amber">同名冲突</span> <strong>${escHtml(cf.folderName)}</strong>（${escHtml(m.srcShort)} ${cf.localCount} 条，${escHtml(m.dstShort)}已有同名分组）`;
-
-    const right = document.createElement('div');
-    right.className = 'row-actions';
-
-    const sel = document.createElement('select');
-    sel.innerHTML = `
-      <option value="default">跟随全局（${escHtml(defaultTarget)}）</option>
-      <option value="merge">强制合并到现有「${escHtml(cf.folderName)}」</option>
-      <option value="rename">单独重命名...</option>
-    `;
-    sel.value = ov.action || 'default';
-
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.placeholder = '输入新分组名';
-    inp.value = ov.targetName || `${cf.folderName}${suffix}`;
-    inp.style.display = sel.value === 'rename' ? 'inline-block' : 'none';
-
-    sel.onchange = () => {
-      inp.style.display = sel.value === 'rename' ? 'inline-block' : 'none';
-      state.groupOverrides[cf.folderName] = { action: sel.value, targetName: inp.value };
-    };
-    inp.oninput = () => {
-      state.groupOverrides[cf.folderName] = { action: 'rename', targetName: inp.value };
-    };
-
-    right.appendChild(sel);
-    right.appendChild(inp);
-    row.appendChild(left);
-    row.appendChild(right);
-    wrap.appendChild(row);
-  }
-}
-
-function renderSampleResults(testResults, isPreviewOnly = false) {
-  const block = $('sample-block');
-  const empty = $('sample-empty');
-  const wrap = $('sample-table-wrap');
-  if (!testResults || !testResults.length) {
-    block.style.display = 'none';
-    empty.style.display = 'block';
-    return;
-  }
-  block.style.display = 'block';
-  empty.style.display = 'none';
-  const rows = testResults.map(r => {
-    const tags = (r.matchedTypes || []).map(t => `<span class="tag tag-blue">${escHtml(t)}</span>`).join('');
-    let statusHtml = '<span class="tag tag-amber">待试迁</span>';
-    if (!isPreviewOnly) {
-      statusHtml = r.ok
-        ? '<span class="tag tag-green">已迁入「迁移测试」</span>'
-        : `<span class="tag tag-red">失败：${escHtml(r.error || '')}</span>`;
-    }
-    const detail = `图 ${r.images ?? r.meta?.imgCount ?? 0} 张 · 待办 ${r.todoCount ?? r.meta?.todoCount ?? 0} 项${r.warnings?.length ? ' · ' + r.warnings[0] : ''}`;
-    return `<tr>
-      <td>${tags}</td>
-      <td>${escHtml(r.folderName || '默认')}</td>
-      <td>${escHtml(r.title || '无标题')}</td>
-      <td>${escHtml(detail)}</td>
-      <td>${statusHtml}</td>
-    </tr>`;
+  // Representative samples preview
+  const samples = analysis.representativeSamples || [];
+  $('modalSampleSummary').textContent = `查看代表样本清单（共 ${samples.length} 条，仅在选择「仅试迁代表样本」时使用）`;
+  $('modalSampleBody').innerHTML = samples.map(s => {
+    const tags = (s.matchedTypes || []).map(t => `<span class="tag tag-blue">${esc(t)}</span>`).join('');
+    const warn = (s.warnings || []).length
+      ? `<span class="tag tag-amber">${esc(s.warnings.join(' / '))}</span>`
+      : '<span class="tag tag-green">标准兼容</span>';
+    return `<tr><td>${tags}</td><td>${esc(s.folderName || '未分类')}</td><td>${esc(s.title)}</td><td>${warn}</td></tr>`;
   }).join('');
 
-  wrap.innerHTML = `<table class="data-table">
-    <thead><tr><th>覆盖笔记类型</th><th>原分组</th><th>代表样本标题</th><th>内容特征</th><th>试迁状态</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+  $('btnModalRunAll').textContent = `立即迁移全部 (${analysis.totalNotes} 条)`;
+  $('btnModalRunTest').textContent = `仅试迁代表样本 (${samples.length} 条，可选)`;
+  $('btnModalRunTest').hidden = samples.length === 0 || analysis.totalNotes <= 1;
+
+  $('migrateModal').hidden = false;
 }
 
-function renderAuditTable() {
-  const report = state.lastAuditReport;
-  const wrap = $('audit-table-wrap');
-  if (!report) return;
-
-  const allItems = report.items || [];
-  const filtered = state.auditFilter === 'all'
-    ? allItems
-    : allItems.filter(it => it.severity === state.auditFilter);
-
-  if (!allItems.length) {
-    wrap.innerHTML = '<div class="conflict-ok">🎉 太棒了！全部笔记均 100% 完整无损迁移，没有任何失败或格式降级项。</div>';
-    return;
-  }
-  if (!filtered.length) {
-    wrap.innerHTML = '<div class="conflict-info">当前筛选条件下无记录。</div>';
-    return;
-  }
-
-  const rows = filtered.map(it => {
-    const lv = it.severity === 'error'
-      ? '<span class="tag tag-red">失败/缺失</span>'
-      : '<span class="tag tag-amber">降级/提醒</span>';
-    const cats = (it.categories || []).map(c => `<span class="tag ${it.severity === 'error' ? 'tag-red' : 'tag-amber'}">${escHtml(c)}</span>`).join('');
-    return `<tr>
-      <td>${lv}</td>
-      <td>${escHtml(it.folder)}</td>
-      <td>${escHtml(it.title)}</td>
-      <td>${cats}</td>
-      <td>${escHtml((it.details || []).join('；'))}</td>
-    </tr>`;
-  }).join('');
-
-  wrap.innerHTML = `<table class="data-table">
-    <thead><tr><th style="width:82px;">级别</th><th style="width:100px;">原分组</th><th style="width:180px;">笔记标题</th><th style="width:140px;">问题分类</th><th>详细说明</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+function closeMigrateModal() {
+  $('migrateModal').hidden = true;
 }
 
+/* ---- Audit Report Rendering ---- */
 function renderAuditReport(report) {
-  const card = $('audit-card');
-  const empty = $('audit-empty');
-  const badge = $('nav-badge-audit');
-  const callout = $('step5-audit-callout');
-  if (!report) {
-    card.style.display = 'none';
-    empty.style.display = 'block';
-    badge.style.display = 'none';
-    callout.style.display = 'none';
-    return;
-  }
+  if (!report) return;
   state.lastAuditReport = report;
-  card.style.display = 'block';
-  empty.style.display = 'none';
+  const totalIssues = report.errorCount + report.warningCount;
+  const badge = $('badgeAudit');
+  badge.hidden = false;
+  badge.textContent = String(totalIssues);
+  badge.classList.toggle('warn', report.errorCount > 0 || report.warningCount > 0);
+  badge.classList.toggle('ok', totalIssues === 0);
 
-  badge.textContent = String(report.issueNoteCount);
-  badge.className = `nav-badge ${report.errorCount ? 'err' : (report.warningCount ? 'warn' : '')}`;
-  badge.style.display = 'inline-block';
+  $('auditEmptyState').hidden = true;
+  $('auditContent').hidden = false;
+  $('btnOpenAuditMd').hidden = !report.mdPath;
+  $('btnOpenExportFromAudit').hidden = !state.activeWorkDir;
+  $('auditFileMeta').textContent = report.mdPath ? '已保存 migration_audit_report.md' : '';
 
-  $('step5-audit-text').textContent = `📋 审查报告已生成：共 ${report.totalNotes} 条，完全无损 ${report.perfectCount} 条，不兼容/降级/异常 ${report.issueNoteCount} 条。`;
-  callout.style.display = 'flex';
-
-  $('audit-stats').innerHTML = `
-    <span class="stat-pill">${escHtml(report.directionLabel || '迁移报告')} · 共 ${report.totalNotes} 条</span>
-    <span class="stat-pill ok">完全无损 ${report.perfectCount} 条</span>
-    <span class="stat-pill ${report.errorCount ? 'err' : 'ok'}">失败 / 缺失 ${report.errorCount} 条</span>
-    <span class="stat-pill ${report.warningCount ? 'warn' : 'ok'}">格式降级 / 需注意 ${report.warningCount} 条</span>
+  $('auditStats').innerHTML = `
+    <span class="stat-pill">扫描总数 ${report.totalNotes}</span>
+    <span class="stat-pill ${report.errorCount ? 'err' : 'ok'}">失败/缺失 ${report.errorCount}</span>
+    <span class="stat-pill ${report.warningCount ? 'warn' : 'ok'}">降级/附件提醒 ${report.warningCount}</span>
+    <span class="stat-pill ok">完全正常 ${report.cleanNotes}</span>
   `;
 
-  renderAuditTable();
+  const tbody = $('auditTableBody');
+  const filtered = (report.items || []).filter(it => state.auditFilter === 'all' || it.severity === state.auditFilter);
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--green);padding:26px">当前筛选条件下无任何异常或格式不兼容记录。</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(it => {
+    const sev = it.severity === 'error'
+      ? '<span class="tag tag-red">失败</span>'
+      : '<span class="tag tag-amber">提醒</span>';
+    return `
+      <tr>
+        <td>${sev}</td>
+        <td><strong>${esc(it.category)}</strong></td>
+        <td>${esc(it.folder)}</td>
+        <td>${esc(it.title)}</td>
+        <td>${esc(it.detail)}</td>
+      </tr>`;
+  }).join('');
 }
 
-async function runPreflightScan() {
-  if (!requireDir()) return null;
-  const m = dirMeta();
+function showResultCard({ testMode, summary, workDir }) {
+  const meta = getDirMeta();
+  const card = $('resultCard');
+  card.hidden = false;
+  const hasWarn = (summary.failCount || 0) > 0 || (summary.imgFail || 0) > 0 || (summary.auditReport?.warningCount || 0) > 0;
+  card.classList.toggle('is-warn', hasWarn);
+
+  if (testMode) {
+    state.hasTestGroupRun = true;
+    $('resultTitle').textContent = `代表样本试迁完成（已写入${meta.targetName}「${summary.testGroupName || '迁移测试'}」分组）`;
+    $('resultSub').textContent = `成功 ${summary.okCount} 条、图片 ${summary.imgOk} 张、失败 ${summary.failCount} 条。核对满意后可点「清理测试分组」并点击「打开迁移清单」继续全量迁移。`;
+  } else {
+    $('resultTitle').textContent = summary.failCount > 0
+      ? `迁移完成（成功 ${summary.okCount} 条，失败 ${summary.failCount} 条）`
+      : `迁移全部完成：成功写入 ${summary.okCount} 条笔记、${summary.imgOk} 张图片`;
+    const attTip = (summary.auditReport?.warningCount || 0) > 0
+      ? ` 发现 ${summary.auditReport.warningCount} 条降级/附件提醒，建议点右侧查看审查报告。`
+      : ' 请到目标端网页或手机 App 确认内容，核对无误后建议退出官方账号并一键清理隐私数据。';
+    $('resultSub').textContent = `累计已迁移 ${summary.totalMigrated}/${summary.totalLocalNotes} 条。${attTip}`;
+  }
+
+  $('btnResultOpenDir').hidden = !workDir;
+  updateMainControls();
+}
+
+/* ---- Core Flows ---- */
+async function resolveDirectWorkDir() {
+  if (state.customWorkDir) return state.customWorkDir;
+  return window.bridge.getAutoWorkDir(state.direction);
+}
+
+async function prepareAndOpenModal({ forceRefetch = false, specificDir = '' } = {}) {
+  const meta = getDirMeta();
+  if (!state.hwLogged || !state.oppoLogged) {
+    alert('请先完成华为和 OPPO 双端账号登录。');
+    return;
+  }
+
+  const workDir = specificDir || await resolveDirectWorkDir();
+  const alreadyHasLocal = !forceRefetch && await window.bridge.hasLocalExport(workDir);
+
+  setBusy(true);
   try {
-    let analysis;
-    let conflicts = [];
-    let targetChecked = false;
-    if (isPlatformLoggedIn(m.dstKey)) {
-      const res = await window.bridge.checkGroupConflicts({ exportDir: state.exportDir, direction: state.direction });
-      analysis = res.analysis;
-      conflicts = res.conflicts || [];
-      targetChecked = true;
-    } else {
-      analysis = await window.bridge.analyzeExport(state.exportDir);
-    }
-
-    if (analysis?.sourcePlatform && analysis.sourcePlatform !== m.srcKey) {
-      const srcLabel = analysis.sourcePlatform === 'oppo' ? 'OPPO 便签' : '华为备忘录';
-      appendLog(`⚠️ 检测到本地目录存的是「${srcLabel}」的导出数据，与当前方向（${m.srcName} → ${m.dstName}）不一致！`);
-    }
-
-    state.analysis = analysis;
-    state.conflicts = conflicts;
-    $('preflight-empty').style.display = 'none';
-    $('preflight-card').style.display = 'block';
-
-    const coveredCount = analysis.categories.filter(c => c.count > 0).length;
-    const prePill = $('preflight-summary');
-    prePill.className = 'status-tag tag-ok';
-    prePill.textContent = `${analysis.sourcePlatform === 'oppo' ? 'OPPO' : '华为'} · ${analysis.totalNotes} 条 · ${coveredCount} 种类型`;
-
-    renderTypeChips(analysis);
-    renderConflicts(conflicts, targetChecked);
-    renderSampleResults(analysis.representativeSamples, true);
-    $('chk-test-confirmed').checked = false;
-    $('btn-confirm-go').disabled = true;
-    state.testCompleted = false;
-
-    const cfMsg = targetChecked && conflicts.length ? `，发现 ${conflicts.length} 个同名分组冲突` : '';
-    appendLog(`🔍 体检完成：共 ${analysis.totalNotes} 条笔记，检出 ${coveredCount} 种形态，已挑选 ${analysis.representativeSamples.length} 条全覆盖代表样本${cfMsg}。`);
-    updateWizardIndicators();
-    return analysis;
-  } catch (e) {
-    appendLog(`⚠️ 扫描失败：${e.message || e}`);
-    return null;
-  }
-}
-
-window.bridge.onLoginUpdate(({ platform, status }) => updateLoginUI(platform, status));
-
-window.bridge.onProgress((p) => {
-  if (p.log) appendLog(p.log);
-  if (p.stage) $('prog-stage').textContent = p.stage;
-  if (typeof p.total === 'number' && p.total > 0) {
-    const pct = Math.min(100, Math.round((p.current / p.total) * 100));
-    $('prog-bar').style.width = `${pct}%`;
-    $('prog-pct').textContent = `${pct}%`;
-  }
-  if (p.phase === 'export' && p.okCount !== undefined) {
-    $('prog-stats').textContent = `导出 ${p.okCount} 条 · 图 ${p.imgOk}（HEIC转JPG ${p.heicConverted}）· 失败 ${p.failCount}`;
-  } else if (p.phase === 'import' && p.okCount !== undefined) {
-    $('prog-stats').textContent = `迁入 ${p.okCount} 条 · 上传图 ${p.imgOk}（失败 ${p.imgFail}）· 笔记失败 ${p.failCount}`;
-  }
-});
-
-// Sidebar navigation & theme switcher
-document.querySelectorAll('.nav-item').forEach(btn => {
-  btn.addEventListener('click', () => switchView(btn.dataset.view));
-});
-
-$('btn-theme').onclick = () => {
-  const order = ['auto', 'light', 'dark'];
-  applyTheme(order[(order.indexOf(state.theme) + 1) % order.length]);
-};
-
-// Wizard Prev / Next navigation buttons
-$('btn-step1-next').onclick = () => {
-  if (!state.hwLoggedIn || !state.oppoLoggedIn) {
-    const ok = confirm('当前尚未完成双端账号登录，建议先在当前页登录华为和 OPPO 账号。\n\n点「确定」= 先跳到第 2 步\n点「取消」= 留在第 1 步完成登录');
-    if (!ok) return;
-  }
-  switchView('step2');
-};
-$('btn-step2-prev').onclick = () => switchView('step1');
-$('btn-step2-next').onclick = async () => {
-  if (!state.exportDir) {
-    await chooseDirectoryFlow();
-    if (!state.exportDir) return;
-  }
-  switchView('step3');
-};
-$('btn-step2-jump3').onclick = () => switchView('step3');
-$('btn-step3-prev').onclick = () => switchView('step2');
-$('btn-step3-next').onclick = () => switchView('step4');
-$('btn-step4-prev').onclick = () => switchView('step3');
-$('btn-step4-skip').onclick = () => switchView('step5');
-$('btn-confirm-go').onclick = () => switchView('step5');
-$('btn-step5-prev').onclick = () => switchView('step4');
-$('btn-step5-open-audit').onclick = () => switchView('audit');
-
-// Audit filter switcher
-document.querySelectorAll('#audit-filter-seg .seg-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.auditFilter = btn.dataset.filter;
-    document.querySelectorAll('#audit-filter-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-    renderAuditTable();
-  });
-});
-
-$('dir-hw2oppo').onclick = () => applyDirectionUI('hw2oppo');
-$('dir-oppo2hw').onclick = () => applyDirectionUI('oppo2hw');
-
-document.querySelectorAll('input[name="conflict-strategy"]').forEach(el => {
-  el.addEventListener('change', () => {
-    renderConflicts(state.conflicts, isPlatformLoggedIn(dirMeta().dstKey));
-    updateWizardIndicators();
-  });
-});
-$('conflict-suffix').addEventListener('input', () => {
-  renderConflicts(state.conflicts, isPlatformLoggedIn(dirMeta().dstKey));
-  updateWizardIndicators();
-});
-$('chk-test-confirmed').addEventListener('change', () => {
-  $('btn-confirm-go').disabled = state.busy || !$('chk-test-confirmed').checked;
-  updateWizardIndicators();
-});
-
-$('btn-hw-login').onclick = async () => {
-  appendLog('正在打开华为云空间官方登录窗口...');
-  await window.bridge.openLogin({ platform: 'huawei', autoCloseOnReady: true });
-};
-$('btn-reopen-hw').onclick = async () => {
-  appendLog('正在打开华为云空间窗口（供手动退出官方账号）...');
-  await window.bridge.openLogin({ platform: 'huawei', autoCloseOnReady: false });
-};
-$('btn-hw-check').onclick = async () => {
-  const st = await window.bridge.checkLogin('huawei');
-  appendLog(st.loggedIn ? `✅ 华为已登录：${st.noteCount} 条备忘录，${st.folderCount} 个分组` : `未检测到华为登录：${st.reason || ''}`);
-};
-$('btn-hw-logout').onclick = async () => {
-  await window.bridge.logout('huawei');
-  appendLog('已退出华为本地内存会话。');
-};
-
-$('btn-oppo-login').onclick = async () => {
-  appendLog('正在打开 OPPO 欢太云官方登录窗口...');
-  await window.bridge.openLogin({ platform: 'oppo', autoCloseOnReady: true });
-};
-$('btn-reopen-oppo').onclick = async () => {
-  appendLog('正在打开 OPPO 欢太云窗口（供手动退出官方账号）...');
-  await window.bridge.openLogin({ platform: 'oppo', autoCloseOnReady: false });
-};
-$('btn-oppo-check').onclick = async () => {
-  const st = await window.bridge.checkLogin('oppo');
-  appendLog(st.loggedIn ? `✅ OPPO 已登录：${st.noteCount ?? 0} 条便签，${st.groupCount} 个自定义分组` : `未检测到 OPPO 登录：${st.reason || ''}`);
-};
-$('btn-oppo-logout').onclick = async () => {
-  await window.bridge.logout('oppo');
-  appendLog('已退出 OPPO 本地内存会话。');
-};
-
-async function chooseDirectoryFlow() {
-  const d = await window.bridge.chooseExportDir();
-  if (!d) return;
-  state.exportDir = d;
-  $('export-dir').value = d;
-  $('step2-existing-callout').style.display = 'none';
-  appendLog(`已选择本地中转目录：${d}`);
-  const hasExisting = await window.bridge.hasLocalExport(d);
-  if (hasExisting) {
-    appendLog('📂 检测到该目录已有导出的本地笔记，正在自动扫描类型与分组...');
-    const analysis = await runPreflightScan();
-    if (analysis) {
-      $('step2-existing-text').textContent = `📂 检测到该目录已有 ${analysis.totalNotes} 条已导出笔记（来源：${analysis.sourcePlatform === 'oppo' ? 'OPPO' : '华为'}），已自动完成体检，可直接跳到第 3/4 步。`;
-      $('step2-existing-callout').style.display = 'flex';
-      if (analysis.sourcePlatform && analysis.sourcePlatform !== dirMeta().srcKey) {
-        const expectedDir = analysis.sourcePlatform === 'oppo' ? 'oppo2hw' : 'hw2oppo';
-        if (confirm(`检测到该目录存的是「${analysis.sourcePlatform === 'oppo' ? 'OPPO 便签' : '华为备忘录'}」的导出数据，是否自动切换迁移方向为「${expectedDir === 'oppo2hw' ? 'OPPO 便签 → 华为备忘录' : '华为备忘录 → OPPO 便签'}」？`)) {
-          applyDirectionUI(expectedDir, true);
-          await runPreflightScan();
-        }
+    if (!alreadyHasLocal) {
+      if (forceRefetch && !specificDir && !state.customWorkDir) {
+        await window.bridge.clearAutoWorkDir(state.direction);
+      }
+      appendLog(`开始从${meta.sourceName}拉取笔记清单与图片...`);
+      setProgress({ stage: `正在读取${meta.sourceName}...`, current: 0, total: 100, statsText: '' });
+      const res = await window.bridge.startExport({
+        exportDir: workDir,
+        direction: state.direction,
+        mode: 'all',
+        autoConvertHeic: $('optAutoHeic').checked
+      });
+      const s = res.summary;
+      appendLog(`读取完成：共 ${s.totalDone}/${s.totalInCloud} 条笔记（本次图片 ${s.imgOk} 张，HEIC 转换 ${s.heicConverted} 张，失败 ${s.thisRunFail} 条）。`);
+      if (s.totalDone === 0) {
+        alert(`未在${meta.sourceName}中读取到可迁移笔记。`);
+        return;
       }
     }
-  }
-  updateWizardIndicators();
-}
 
-$('btn-choose-dir').onclick = chooseDirectoryFlow;
-$('btn-open-dir').onclick = async () => {
-  if (!requireDir()) return;
-  await window.bridge.openFolder(state.exportDir);
-};
+    setProgress({ stage: `正在比对${meta.targetName}分组并生成迁移清单...`, current: 95, total: 100 });
+    const checkRes = await window.bridge.checkGroupConflicts({ exportDir: workDir, direction: state.direction });
+    const detectedSrc = checkRes.analysis?.sourcePlatform;
+    if (detectedSrc && detectedSrc !== meta.sourcePlatform) {
+      const detectedLabel = detectedSrc === 'oppo' ? 'OPPO 便签' : '华为备忘录';
+      alert(`该目录中存放的是「${detectedLabel}」的数据，与当前方向（${meta.sourceName} → ${meta.targetName}）不一致，请切换顶部方向或选择其他目录。`);
+      return;
+    }
 
-async function runExport(mode) {
-  if (!requireDir()) return;
-  const m = dirMeta();
-  if (!isPlatformLoggedIn(m.srcKey)) {
-    const st = await window.bridge.checkLogin(m.srcKey);
-    if (!st.loggedIn) { appendLog(`⚠️ 请先在第 1 步登录${m.srcName}账号。`); switchView('step1'); return; }
-  }
-  setBusy(true);
-  $('prog-bar').style.width = '0%'; $('prog-pct').textContent = '0%';
-  try {
-    const res = await window.bridge.startExport({
-      exportDir: state.exportDir,
-      direction: state.direction,
-      mode,
-      autoConvertHeic: $('opt-heic').checked
-    });
-    const s = res.summary;
-    $('prog-bar').style.width = '100%'; $('prog-pct').textContent = '100%';
-    $('prog-stage').textContent = `✅ ${m.srcName}导出完成（${s.totalDone}/${s.totalInCloud}），请核对下方体检与同名分组策略后点「下一步」`;
-    appendLog(`✅ ${m.srcName}导出完成：本次成功 ${s.thisRunOk} 条，图片 ${s.imgOk} 张（HEIC转JPG ${s.heicConverted} 张），失败 ${s.thisRunFail} 条。`);
-    await runPreflightScan();
+    state.fetchedReadyByDir[state.direction] = workDir;
+    setProgress({ stage: `清单已就绪：共 ${checkRes.analysis.totalNotes} 条笔记待确认。`, current: 100, total: 100 });
+    openMigrateModal(workDir, checkRes.analysis, checkRes.conflicts || []);
   } catch (e) {
-    appendLog(`❌ 导出出错：${e.message || e}`);
+    appendLog(`准备迁移清单失败：${e.message || e}`);
+    alert(`拉取或扫描失败：${e.message || e}`);
   } finally {
     setBusy(false);
   }
 }
 
-async function runImport(testMode) {
-  if (!requireDir()) return;
-  const m = dirMeta();
-  if (!isPlatformLoggedIn(m.dstKey)) {
-    const st = await window.bridge.checkLogin(m.dstKey);
-    if (!st.loggedIn) { appendLog(`⚠️ 请先在第 1 步登录${m.dstName}账号。`); switchView('step1'); return; }
-  }
-
-  if (state.analysis?.sourcePlatform && state.analysis.sourcePlatform !== m.srcKey) {
-    const okMismatch = confirm(`⚠️ 警告：当前本地导出目录来自「${state.analysis.sourcePlatform === 'oppo' ? 'OPPO' : '华为'}」，而你要迁入的目标也是「${m.dstShort}」，这会导致把同一平台的笔记重复导回原账号！\n\n确认仍要继续吗？`);
-    if (!okMismatch) return;
-  }
-
-  if (!testMode && !($('chk-test-confirmed').checked && state.testCompleted)) {
-    const ok = confirm(`你尚未在第 4 步完成全类型代表试迁与确认。\n\n点「确定」= 跳过试迁确认，直接开始全量迁移\n点「取消」= 返回第 4 步先试迁核对`);
-    if (!ok) { switchView('step4'); return; }
-  }
+async function executeImport(testMode) {
+  const workDir = state.activeWorkDir;
+  if (!workDir) return;
+  const meta = getDirMeta();
+  closeMigrateModal();
 
   setBusy(true);
-  $('prog-bar').style.width = '0%'; $('prog-pct').textContent = '0%';
   try {
-    if (!state.analysis) await runPreflightScan();
+    appendLog(testMode
+      ? `开始试迁代表样本至${meta.targetName}「迁移测试」分组...`
+      : `开始全量写入${meta.targetName}（保留原端笔记）...`
+    );
     const res = await window.bridge.startImport({
-      exportDir: state.exportDir,
+      exportDir: workDir,
       direction: state.direction,
       testMode,
       options: getOptions()
     });
     const s = res.summary;
-    $('prog-bar').style.width = '100%'; $('prog-pct').textContent = '100%';
-    if (testMode) {
-      state.testCompleted = true;
-      $('prog-stage').textContent = `✅ 全类型代表试迁完成（${s.okCount} 条），请去${m.dstName}核对后勾选下方确认框`;
-      appendLog(`🧪 全类型代表试迁完成：成功 ${s.okCount} 条，图片 ${s.imgOk} 张，失败 ${s.failCount} 条。请在${m.dstName}手机/网页核对「${s.testGroupName}」分组。`);
-      if (s.testResults) renderSampleResults(s.testResults, false);
-      updateWizardIndicators();
-    } else {
-      state.fullCompleted = true;
-      $('prog-stage').textContent = `🎉 全量迁入${m.dstShort}完成（${s.totalMigrated}/${s.totalLocalNotes} 条），请查看审查报告并完成隐私收尾`;
-      appendLog(`✅ ${m.dstName}全量写入完成：本次成功 ${s.okCount} 条，图片 ${s.imgOk} 张（图失败 ${s.imgFail}），失败 ${s.failCount} 条。`);
-      if (s.auditReport) {
-        renderAuditReport(s.auditReport);
-        appendLog(`📋 已生成迁移审查报告：完全无损 ${s.auditReport.perfectCount} 条，不兼容/降级/异常 ${s.auditReport.issueNoteCount} 条（已保存 migration_audit_report.md）。`);
-      }
-      appendLog('🔒 隐私提醒：核对无误后，请先在华为/OPPO 登录窗口内手动点击官网「退出登录」，再点「一键清理隐私数据」彻底删除本地明文导出目录。');
-      updateWizardIndicators();
-    }
+    appendLog(`${testMode ? '代表样本试迁' : '全量迁移'}完成：成功 ${s.okCount} 条，图片 ${s.imgOk} 张，失败 ${s.failCount} 条。`);
+    if (s.auditReport) renderAuditReport(s.auditReport);
+    showResultCard({ testMode, summary: s, workDir });
+    setProgress({
+      stage: testMode ? `代表样本试迁完成（成功 ${s.okCount} 条）` : `全量迁移完成（成功 ${s.okCount} 条，图片 ${s.imgOk} 张）`,
+      current: 100,
+      total: 100
+    });
   } catch (e) {
-    appendLog(`❌ 迁入出错：${e.message || e}`);
+    appendLog(`写入${meta.targetName}失败：${e.message || e}`);
+    alert(`迁移失败：${e.message || e}`);
   } finally {
     setBusy(false);
   }
 }
 
-$('btn-exp-test').onclick = () => runExport('test');
-$('btn-exp-all').onclick = () => runExport('all');
-$('btn-exp-patch').onclick = () => runExport('patch');
-$('btn-scan').onclick = () => runPreflightScan();
-$('btn-imp-test').onclick = () => runImport(true);
-$('btn-imp-all').onclick = () => runImport(false);
+/* ---- Event Bindings ---- */
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
 
-$('btn-del-test-group').onclick = async () => {
-  const m = dirMeta();
-  if (!isPlatformLoggedIn(m.dstKey)) { appendLog(`⚠️ 请先在第 1 步登录${m.dstName}账号。`); return; }
-  if (!confirm(`确定要删除${m.dstName}中的「迁移测试」分组吗？\n\n提示：云端删分组通常不会级联删除组内笔记，原测试样本可能会回到「未分类」，正式迁移前建议在${m.dstName}中顺手清理这几条测试样本。`)) return;
+$('btnDirHw2Oppo').addEventListener('click', () => {
+  if (state.direction !== 'hw2oppo') {
+    applyDirectionUI('hw2oppo');
+    appendLog('已切换迁移方向：华为备忘录 → OPPO 便签');
+  }
+});
+
+$('btnDirOppo2Hw').addEventListener('click', () => {
+  if (state.direction !== 'oppo2hw') {
+    applyDirectionUI('oppo2hw');
+    appendLog('已切换迁移方向：OPPO 便签 → 华为备忘录');
+  }
+});
+
+$('btnTheme').addEventListener('click', () => {
+  const next = THEME_CYCLE[(THEME_CYCLE.indexOf(state.theme) + 1) % THEME_CYCLE.length];
+  applyTheme(next);
+});
+
+$('btnLoginHw').addEventListener('click', async () => {
+  appendLog('正在打开华为云空间官方登录窗口...');
+  await window.bridge.openLogin({ platform: 'huawei', autoCloseOnReady: true });
+});
+
+$('btnLoginOppo').addEventListener('click', async () => {
+  appendLog('正在打开 OPPO 欢太云官方登录窗口...');
+  await window.bridge.openLogin({ platform: 'oppo', autoCloseOnReady: true });
+});
+
+$('btnCheckHw').addEventListener('click', async () => {
+  const st = await window.bridge.checkLogin('huawei');
+  updateLoginUI('huawei', st);
+  appendLog(st.loggedIn ? `华为已就绪：${st.noteCount} 条备忘录，${st.folderCount} 个分组` : `华为未登录：${st.reason}`);
+});
+
+$('btnCheckOppo').addEventListener('click', async () => {
+  const st = await window.bridge.checkLogin('oppo');
+  updateLoginUI('oppo', st);
+  appendLog(st.loggedIn ? `OPPO 已就绪：${st.noteCount ?? 0} 条便签，${st.customGroupCount} 个自定义分组` : `OPPO 未登录：${st.reason}`);
+});
+
+$('btnLogoutHw').addEventListener('click', async () => {
+  await window.bridge.logout('huawei');
+  appendLog('已退出并清空华为内存会话。');
+});
+
+$('btnLogoutOppo').addEventListener('click', async () => {
+  await window.bridge.logout('oppo');
+  appendLog('已退出并清空 OPPO 内存会话。');
+});
+
+$('btnOfficialLogoutHw').addEventListener('click', async () => {
+  appendLog('正在打开华为云空间官方页面，请在页面右上角手动点击「退出登录」。');
+  await window.bridge.openLogin({ platform: 'huawei', autoCloseOnReady: false });
+});
+
+$('btnOfficialLogoutOppo').addEventListener('click', async () => {
+  appendLog('正在打开 OPPO 欢太云官方页面，请在页面右上角手动点击「退出登录」。');
+  await window.bridge.openLogin({ platform: 'oppo', autoCloseOnReady: false });
+});
+
+/* Direct Migration Hero Buttons */
+$('btnDirectMigrate').addEventListener('click', () => prepareAndOpenModal({ forceRefetch: false }));
+$('btnReFetch').addEventListener('click', () => prepareAndOpenModal({ forceRefetch: true }));
+
+$('btnCleanTestMain').addEventListener('click', async () => {
+  const meta = getDirMeta();
+  if (!confirm(`确定删除${meta.targetName}中的「迁移测试」分组吗？`)) return;
+  setBusy(true);
   try {
     const res = await window.bridge.deleteTestGroup({ direction: state.direction });
-    appendLog(res.deleted
-      ? `🗑️ 已删除${m.dstName}中的「迁移测试」分组（如组内测试样本退回「未分类」，请在${m.dstName}中顺手删掉，避免正式迁移后重复）。`
-      : `ℹ️ ${res.reason}`);
-  } catch (e) {
-    appendLog(`❌ 删除测试分组失败：${e.message || e}`);
-  }
-};
-
-$('btn-oneclick').onclick = async () => {
-  if (!requireDir()) return;
-  const m = dirMeta();
-  const hw = await window.bridge.checkLogin('huawei');
-  const op = await window.bridge.checkLogin('oppo');
-  if (!hw.loggedIn || !op.loggedIn) {
-    appendLog('⚠️ 请先在第 1 步完成华为和 OPPO 两个账号的登录。');
-    switchView('step1');
-    return;
-  }
-  if (!confirm(`「一键跑完」会直接导出全部${m.srcName}并按当前同名分组策略全量迁入${m.dstName}（跳过第 4 步试迁确认）。\n\n确认继续吗？`)) return;
-  setBusy(true);
-  $('prog-bar').style.width = '0%'; $('prog-pct').textContent = '0%';
-  try {
-    const res = await window.bridge.startOneClick({ exportDir: state.exportDir, direction: state.direction, options: getOptions() });
-    if (res.cancelled) {
-      appendLog('⏹ 一键任务已安全暂停，下次可直接继续（自动断点续传）。');
+    if (res.deleted) {
+      state.hasTestGroupRun = false;
+      appendLog(`已清理${meta.targetName}中的「迁移测试」分组。`);
+      alert(`已成功清理${meta.targetName}中的「迁移测试」分组。`);
     } else {
-      state.fullCompleted = true;
-      $('prog-bar').style.width = '100%'; $('prog-pct').textContent = '100%';
-      $('prog-stage').textContent = `🎉 一键迁移完成（${res.importSummary.totalMigrated}/${res.importSummary.totalLocalNotes} 条）`;
-      appendLog(`🎉 一键完成：${m.srcShort} ${res.exportSummary.totalDone}/${res.exportSummary.totalInCloud} → ${m.dstShort} ${res.importSummary.totalMigrated}/${res.importSummary.totalLocalNotes}（图片 ${res.importSummary.imgOk} 张，失败 ${res.importSummary.failCount} 条）。`);
-      if (res.importSummary?.auditReport) renderAuditReport(res.importSummary.auditReport);
-      appendLog('🔒 隐私提醒：核对无误后，请先在华为/OPPO 登录窗口内手动点击官网「退出登录」，再点「一键清理隐私数据」彻底删除本地明文导出目录。');
-      updateWizardIndicators();
+      appendLog(`未删除测试分组：${res.reason}`);
+      alert(res.reason);
     }
   } catch (e) {
-    appendLog(`❌ 一键迁移出错：${e.message || e}`);
+    appendLog(`删除测试分组失败：${e.message || e}`);
+    alert(`删除失败：${e.message || e}`);
   } finally {
     setBusy(false);
   }
-};
+});
 
-$('btn-cancel').onclick = async () => {
-  await window.bridge.cancelTask();
-};
+/* Modal Actions */
+$('btnModalClose').addEventListener('click', closeMigrateModal);
+$('btnModalCancel').addEventListener('click', closeMigrateModal);
+$('btnModalRunAll').addEventListener('click', () => executeImport(false));
+$('btnModalRunTest').addEventListener('click', () => executeImport(true));
 
-$('btn-copy-audit').onclick = async () => {
-  const r = state.lastAuditReport;
-  if (!r) return;
-  const lines = [
-    `${r.directionLabel || '笔记迁移'}审查报告（总计 ${r.totalNotes} 条，完全无损 ${r.perfectCount} 条，异常/降级 ${r.issueNoteCount} 条）`,
-    ...r.items.map(it => `[${it.severity === 'error' ? '失败/缺失' : '降级/提醒'}] [${it.folder}] ${it.title} | ${it.categories.join('、')} | ${it.details.join('；')}`)
-  ];
-  await navigator.clipboard.writeText(lines.join('\n'));
-  appendLog('📋 已将审查报告复制到剪贴板。');
-};
+/* Result Card Actions */
+$('btnResultAudit').addEventListener('click', () => switchView('audit'));
+$('btnResultOpenDir').addEventListener('click', () => {
+  if (state.activeWorkDir) window.bridge.openFolder(state.activeWorkDir);
+});
 
-$('btn-open-audit').onclick = async () => {
-  const p = state.lastAuditReport?.reportMdPath;
-  if (p) await window.bridge.openFile(p);
-  else appendLog('⚠️ 尚未生成本地报告文件。');
-};
+/* Advanced Custom Directory */
+$('btnPickCustomDir').addEventListener('click', async () => {
+  const dir = await window.bridge.chooseExportDir();
+  if (!dir) return;
+  state.customWorkDir = dir;
+  $('customWorkDirInput').value = dir;
+  $('btnClearCustomDir').hidden = false;
+  delete state.fetchedReadyByDir[state.direction];
+  appendLog(`已设置自定义留存目录：${dir}`);
+  updateMainControls();
+});
 
-$('btn-copy-log').onclick = async () => {
-  await navigator.clipboard.writeText($('log-box').textContent || '');
-  appendLog('📋 已将运行日志复制到剪贴板。');
-};
-$('btn-clear-log').onclick = () => { $('log-box').textContent = ''; };
+$('btnClearCustomDir').addEventListener('click', () => {
+  state.customWorkDir = '';
+  $('customWorkDirInput').value = '';
+  $('btnClearCustomDir').hidden = true;
+  delete state.fetchedReadyByDir[state.direction];
+  appendLog('已恢复为自动临时工作区（退出程序自动删除）。');
+  updateMainControls();
+});
 
-async function handleWipePrivacy() {
-  const deleteDir = state.exportDir
-    ? confirm(`是否同时永久删除本地中转目录？\n\n${state.exportDir}\n\n点「确定」= 清除登录态 + 永久删除该目录\n点「取消」= 仅清除双端本地内存会话`)
+/* Standalone Local Backup View */
+$('btnPickBackupDir').addEventListener('click', async () => {
+  const dir = await window.bridge.chooseExportDir();
+  if (!dir) return;
+  state.backupDir = dir;
+  $('backupDirInput').value = dir;
+  appendLog(`已选择本地备份目录：${dir}`);
+});
+
+$('btnOpenBackupDir').addEventListener('click', () => {
+  if (!state.backupDir) return alert('请先选择本地备份目录');
+  window.bridge.openFolder(state.backupDir);
+});
+
+async function runBackupExport(mode) {
+  const meta = getDirMeta();
+  if (!state.backupDir) return alert('请先选择本地备份目录');
+  const srcLogged = state.direction === 'oppo2hw' ? state.oppoLogged : state.hwLogged;
+  if (!srcLogged) return alert(`请先回到「一键迁移」登录${meta.sourceName}账号`);
+
+  setBusy(true);
+  try {
+    appendLog(`开始本地备份（${meta.sourceName}，模式=${mode}）...`);
+    const res = await window.bridge.startExport({
+      exportDir: state.backupDir,
+      direction: state.direction,
+      mode,
+      autoConvertHeic: $('optAutoHeic').checked
+    });
+    const s = res.summary;
+    appendLog(`本地备份完成：累计 ${s.totalDone}/${s.totalInCloud} 条，本次图片 ${s.imgOk} 张（HEIC 转换 ${s.heicConverted} 张），失败 ${s.thisRunFail} 条。`);
+    setProgress({ stage: `本地备份完成（${s.totalDone}/${s.totalInCloud} 条）`, current: 100, total: 100 });
+    alert(`本地备份完成！已保存至：\n${state.backupDir}`);
+  } catch (e) {
+    appendLog(`本地备份失败：${e.message || e}`);
+    alert(`本地备份失败：${e.message || e}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
+$('btnBackupAll').addEventListener('click', () => runBackupExport('all'));
+$('btnBackupPatch').addEventListener('click', () => runBackupExport('patch'));
+$('btnImportFromBackup').addEventListener('click', () => {
+  if (!state.backupDir) return alert('请先选择包含本地备份的文件夹');
+  prepareAndOpenModal({ forceRefetch: false, specificDir: state.backupDir });
+});
+
+/* Privacy Wipe */
+async function triggerPrivacyWipe() {
+  const customDirs = [state.customWorkDir, state.backupDir].filter(Boolean);
+  const targetDir = state.customWorkDir || state.backupDir || '';
+  const deleteLocal = targetDir
+    ? confirm(`将销毁华为与 OPPO 本地内存会话与自动临时工作区。\n\n是否同时永久删除本地目录？\n${targetDir}\n\n（点「确定」= 一并彻底删除；点「取消」= 仅清空登录会话与临时区）`)
     : false;
-  const res = await window.bridge.wipePrivacy({ exportDir: state.exportDir, deleteExportDir: deleteDir });
-  if (res.deletedDir) {
-    state.exportDir = '';
+  if (!targetDir && !confirm('确定清空华为与 OPPO 内存登录会话及全部临时数据吗？\n\n提示：如需立即撤销云端会话，建议先在华为/OPPO 官网页面手动点击「退出登录」。')) {
+    return;
+  }
+
+  setBusy(true);
+  try {
+    const res = await window.bridge.wipePrivacy({ exportDir: targetDir, deleteExportDir: deleteLocal });
+    state.fetchedReadyByDir = {};
     state.analysis = null;
     state.conflicts = [];
     state.groupOverrides = {};
-    state.testCompleted = false;
-    state.fullCompleted = false;
-    state.lastAuditReport = null;
-    $('export-dir').value = '';
-    $('step2-existing-callout').style.display = 'none';
-    $('preflight-card').style.display = 'none';
-    $('preflight-empty').style.display = 'block';
-    $('sample-block').style.display = 'none';
-    $('sample-empty').style.display = 'block';
-    renderAuditReport(null);
-    updateWizardIndicators();
-    appendLog('🧹 已彻底清除双端本地内存登录态、临时缓存，并永久删除本地中转目录！（如在公共电脑使用，也请确认已在官网或手机账号中心退出登录。）');
-  } else {
-    appendLog('🧹 已彻底清除华为与 OPPO 的本地内存登录态与缓存。（如不再需要本地明文备份，请记得删除中转目录并在官网退出账号。）');
+    state.activeWorkDir = '';
+    $('resultCard').hidden = true;
+    appendLog(`隐私数据已清理：内存会话与临时工作区已销毁${res.deletedDir ? `，本地目录 ${targetDir} 已永久删除` : ''}。`);
+    alert(res.deletedDir
+      ? '已完成隐私清理：登录会话、临时工作区与本地备份目录均已清除！\n\n（如尚未在官方网页点退出，建议顺手在华为/OPPO 官网退出登录）'
+      : '已清空双端内存会话与临时工作区！'
+    );
+  } catch (e) {
+    appendLog(`隐私清理失败：${e.message || e}`);
+    alert(`清理失败：${e.message || e}`);
+  } finally {
+    setBusy(false);
   }
 }
 
-$('btn-wipe').onclick = handleWipePrivacy;
-$('btn-wipe-step5').onclick = handleWipePrivacy;
+$('btnWipePrivacy').addEventListener('click', triggerPrivacyWipe);
+$('btnResultWipe').addEventListener('click', triggerPrivacyWipe);
 
-applyTheme('auto');
-applyDirectionUI('hw2oppo', true);
-switchView('step1');
-appendLog('5 步新手向导已就绪。请按左侧步骤 1 → 5 依次操作即可轻松完成双向迁移。');
+/* Audit Report & Logs */
+document.querySelectorAll('[data-audit-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.auditFilter = btn.dataset.auditFilter;
+    document.querySelectorAll('[data-audit-filter]').forEach(b => b.classList.toggle('active', b === btn));
+    renderAuditReport(state.lastAuditReport);
+  });
+});
+
+$('btnOpenAuditMd').addEventListener('click', () => {
+  if (state.lastAuditReport?.mdPath) window.bridge.openFile(state.lastAuditReport.mdPath);
+});
+
+$('btnOpenExportFromAudit').addEventListener('click', () => {
+  if (state.activeWorkDir) window.bridge.openFolder(state.activeWorkDir);
+});
+
+$('btnCopyLogs').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(logBox.textContent || '');
+    const btn = $('btnCopyLogs');
+    const orig = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = orig; }, 1200);
+  } catch {}
+});
+
+$('btnClearLogs').addEventListener('click', () => { logBox.textContent = ''; });
+$('btnPause').addEventListener('click', async () => { await window.bridge.cancelTask(); });
+
+/* IPC Listeners */
+window.bridge.onProgress((p) => {
+  if (p.log) appendLog(p.log);
+  const stats = [];
+  if (typeof p.okCount === 'number') stats.push(`成功 ${p.okCount}`);
+  if (typeof p.imgOk === 'number') stats.push(`图片 ${p.imgOk}`);
+  if (typeof p.heicConverted === 'number' && p.heicConverted > 0) stats.push(`HEIC转JPG ${p.heicConverted}`);
+  if (typeof p.failCount === 'number' && p.failCount > 0) stats.push(`失败 ${p.failCount}`);
+  setProgress({ stage: p.stage, current: p.current, total: p.total, statsText: stats.join(' · ') });
+});
+
+window.bridge.onLoginUpdate(({ platform, ...st }) => {
+  updateLoginUI(platform, st);
+});
+
+/* Init */
+try {
+  applyTheme(localStorage.getItem('migrator_theme') || 'auto');
+} catch {
+  applyTheme('auto');
+}
+applyDirectionUI('hw2oppo');
+appendLog('已就绪：登录华为与 OPPO 账号后，点击「开始一键迁移」即可自动完成双向迁移。');

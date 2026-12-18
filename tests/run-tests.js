@@ -27,7 +27,7 @@ run('DOM ID bindings in renderer', () => {
   while ((m = re.exec(js)) !== null) referencedIds.add(m[1]);
   const missing = [...referencedIds].filter(id => !html.includes(`id="${id}"`));
   assert.deepStrictEqual(missing, [], `Missing DOM IDs: ${missing.join(', ')}`);
-  assert.ok(referencedIds.size >= 80, 'Expected at least 80 DOM IDs');
+  assert.ok(referencedIds.size >= 50, 'Expected at least 50 DOM IDs');
 });
 
 run('OPPO -> Huawei -> OPPO round-trip (headings, inline styles, blank lines, native todos)', () => {
