@@ -1,121 +1,95 @@
-<p align="center"><img src="assets/icon.png" width="80" alt="华为 OPPO 笔记迁移工具图标"></p>
+<div align="center">
 
-<h1 align="center">华为备忘录 ⇄ OPPO 便签 双向迁移工具</h1>
+<a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest"><img src="assets/icon.png" width="104" alt="HuaweiOppoNotesMigrator"></a>
 
-<p align="center"><strong>换了手机，把备忘录和便签完整带走。</strong></p>
-<p align="center">华为云空间 ⇄ OPPO 欢太云 · 原图无损直传 · 纯本地免费开源</p>
-<p align="center">
-  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.1.0">下载 Windows 版</a> ·
-  <a href="docs/GUIDE.md">使用指南</a> ·
-  <a href="docs/COMPATIBILITY.md">兼容性说明</a> ·
-  <a href="docs/VERIFICATION.md">验证记录</a> ·
-  <a href="SECURITY.md">安全与隐私</a> ·
-  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/issues/new/choose">反馈问题</a>
-</p>
-<p align="center">
-  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest"><img src="https://img.shields.io/github/v/release/Jinbu-Li/huawei-oppo-notes-migrator?label=%E7%89%88%E6%9C%AC" alt="当前版本"></a>
-  <a href="https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Jinbu-Li/huawei-oppo-notes-migrator/build.yml?label=CI" alt="CI 状态"></a>
-  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%2010%2F11%20x64-blue" alt="Windows 10/11 x64">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-green" alt="MIT 许可"></a>
-</p>
+# HuaweiOppoNotesMigrator
 
-换了手机品牌，旧备忘录和便签却留在原来的云端。本工具是一款纯本地运行的 Windows 桌面软件，帮助你在 **华为云空间「备忘录」** 与 **OPPO 欢太云「便签」**（适用 OPPO / 一加 / 真我）之间双向迁移图文、分组、原生可勾选待办与行内富文本，同时保留本地备份与完整审查报告。
+### 华为备忘录 ⇄ OPPO 便签，两步完整互迁。
 
-当前版本为 **v1.1.0 正式版**，升级为「登录双端 → 一键迁移」极简 2 步直迁体验，详细支持范围与格式差异见下文。
+**换了手机，把旧云端的图文、分组与原生待办一并带走。**<br>
+支持华为云空间「备忘录」与 OPPO / 一加 / 真我欢太云「便签」双向迁移。<br>
+纯本地直连官方服务，不经任何第三方服务器，登录态仅驻留内存，关闭即销毁。
 
-![真实前端界面：2 步一键迁移与顶部双向切换，初始未登录状态](assets/preview-wizard.png)
+[![Release](https://img.shields.io/github/v/release/Jinbu-Li/huawei-oppo-notes-migrator?label=release&color=111111)](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/Jinbu-Li/huawei-oppo-notes-migrator/build.yml?label=build&color=111111)](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/actions/workflows/build.yml) [![License](https://img.shields.io/badge/license-MIT-111111)](LICENSE)<br>
+![Windows](https://img.shields.io/badge/Windows%2010%2F11%20x64-0078D4?logo=windows&logoColor=white)
 
-*真实前端运行截图（初始未登录态），未连接真实账号或发送云端请求。*
+**[下载](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest)** &nbsp;·&nbsp; **[使用指南](docs/GUIDE.md)** &nbsp;·&nbsp; **[兼容性](docs/COMPATIBILITY.md)** &nbsp;·&nbsp; **[验证记录](docs/VERIFICATION.md)** &nbsp;·&nbsp; **[安全与隐私](SECURITY.md)** &nbsp;·&nbsp; **[开发说明](README-development.md)** &nbsp;·&nbsp; **简体中文** · [English](README.en.md)
 
-**English:** A local-only Windows desktop migrator for transferring notes bidirectionally between Huawei Cloud Notepad and OPPO Cloud Notes (HeyTap). It preserves headings, native checkable to-dos, inline rich text, folders, and original JPG/PNG images (with built-in WASM `libheif` HEIC decoding), runs ephemeral in-memory login sessions, and generates an audit report for every migration. [Verification record](docs/VERIFICATION.md) · [Security policy](SECURITY.md)
+<br>
 
-<details>
-<summary><strong>目录</strong></summary>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/preview-dark.png">
+  <img src="assets/preview-light.png" width="880" alt="HuaweiOppoNotesMigrator 主界面：登录双端账号，点击一键迁移">
+</picture>
 
-- [快速上手](#快速上手)
-- [用它做什么](#用它做什么)
-- [下载与启动](#下载与启动)
-- [开始迁移](#开始迁移)
-- [支持范围](#支持范围)
-- [常见问题](#常见问题)
-- [反馈与贡献](#反馈与贡献)
+</div>
 
-</details>
+<br>
 
-## 快速上手
+## 为什么做这个工具
 
-整个迁移只需 **2 步**，无需手动建文件夹，也不会强迫走繁琐测试步骤：
+华为备忘录与 OPPO / 一加 / 真我便签各自封闭在厂商云端，换机时没有官方互通渠道；手动复制不仅耗时，还容易丢失原图清晰度、待办勾选状态、分组结构和空行排版。本工具把跨端协议转换封装在一个免安装的本地桌面程序里：
 
-1. **下载运行并登录双端。** 下载 [Windows 单文件便携版](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.1.0/HuaweiOppoNotesMigrator-1.1.0-Portable.exe) 双击启动（免安装，无需 Node.js 或 FFmpeg；首次启动自动解包约 2～3 秒），在首页分别扫码登录华为云空间与 OPPO 欢太云（就绪后登录窗自动关闭）。
-2. **点击「开始一键迁移」。** 程序自动在临时安全工作区读取来源笔记并弹出轻量确认清单（展示笔记数、图片数、同名分组冲突处理方式）；直接点 **「立即迁移全部」** 即可一口气写入目标云端（谨慎用户也可点旁边的「仅试迁代表样本（可选）」）。完成后在官方页面退出登录，并点「清理隐私」销毁临时会话。
+- **两步直接迁移**：打开软件分别扫码登录华为和 OPPO，点击 **开始一键迁移**，在自动弹出的确认清单中点击 **立即迁移全部** 即可完成，无需手动建空文件夹。
+- **保留原生排版与待办**：一级大标题、原生可勾选待办清单、加粗/斜体/下划线/删除线与安全超链接、段落空行 1:1 双向映射；未分类原样归入未分类，不额外新建分组。
+- **原图无损直传与 HEIC 自动拼合**：JPG 与 PNG 在限额内原字节直传、零二次编码；内置 WASM `libheif`（95 画质）自动解码华为 HEIC 网格图，优先去重上传高清原图。
+- **同名分组冲突隔离**：写入前自动比对目标端现有分组，同名分组默认加后缀新建隔离，也支持合并或逐组自定义重命名。
+- **可控、可核对、可断点续传**：谨慎用户可在弹窗内先选 **仅试迁代表样本** 写入 `迁移测试` 分组核对；迁移中途可随时暂停续传，结束后自动生成审查报告，不删除来源端原笔记。
 
-迁移向目标云端新增笔记，不会删除来源笔记。每一步的详细说明与独立本地备份方式见 [使用指南](docs/GUIDE.md)。
+## 下载与使用
 
-## 用它做什么
+从 [Releases](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/latest) 下载单文件便携版，直接双击运行（免安装，无需 Node.js 或 FFmpeg；首次启动自动解包约 2～3 秒）：
 
-| 你想做的事 | 本工具提供的能力 |
-| --- | --- |
-| 换品牌，完整带走旧笔记 | 支持 `华为 → OPPO` 与 `OPPO → 华为` 双向迁移，保留来源云端原笔记 |
-| 保留原生排版与画质 | 还原一级大标题、原生可勾选待办、加粗/斜体/下划线/删除线/超链接、1:1 空行；JPG/PNG 限额内无损直传，HEIC 自动转 95 画质 JPG |
-| 迁移前心里有底 | 自动检测 8 类笔记形态并抽取全覆盖代表样本试迁到 `迁移测试` 分组，确认满意后再全量迁移 |
-| 避免目标分组混杂 | 自动检出同名分组冲突，支持加后缀隔离、合并到现有分组或逐组自定义重命名；未分类原样归入未分类 |
-| 逐条核对异常与附件 | 结束后生成 `migration_audit_report.md` / `.json`，列出所有失败项、超大图压缩、涂鸦预览与 `other_files/` 附件备份 |
+- **Windows (x64)：** [`HuaweiOppoNotesMigrator-1.1.0-Portable.exe`](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.1.0/HuaweiOppoNotesMigrator-1.1.0-Portable.exe)（76.10 MB）
+- **SHA-256：** `813d3165394fd90e4b3a68abdaa197d367e7db57db98cc4a6702ce521eefc4ec`
 
-## 下载与启动
+> Release 页面底部的 `Source code (zip / tar.gz)` 是 GitHub 自动生成的源码压缩包，普通用户下载上方 `.exe` 即可。首次运行如遇 Windows SmartScreen 提示，点「更多信息 → 仍要运行」；也可参考 [开发与构建说明](README-development.md) 自行从源码编译。
 
-**系统要求：Windows 10 / 11 x64（无需额外运行环境）。**
+### 迁移链路
 
-| 文件 | 大小 | 使用方式 |
-| --- | :---: | --- |
-| [HuaweiOppoNotesMigrator-1.1.0-Portable.exe](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/download/v1.1.0/HuaweiOppoNotesMigrator-1.1.0-Portable.exe) | 76.10 MB | 单文件便携版，下载后直接双击运行（免安装、无杂乱 `.dll` 目录） |
-| [源码与自建](README-development.md) | — | 克隆仓库运行 `npm install && npm test && npm start` 或 `npm run pack` 自行构建 |
+**来源云端 → HuaweiOppoNotesMigrator（本地） → 目标云端 → 目标手机**
 
-- **v1.1.0 便携版 SHA-256**：`813d3165394fd90e4b3a68abdaa197d367e7db57db98cc4a6702ce521eefc4ec`
-- Release 页面底部的 `Source code (zip / tar.gz)` 为 GitHub 自动生成的源码包，普通用户下载上方 `.exe` 即可。
+1. 顶部选择 **`华为 → OPPO`** 或 **`OPPO → 华为`**，分别登录两端官方账号（就绪后登录窗自动关闭）。
+2. 点击 **开始一键迁移**，核对弹窗中的笔记数、图片数与同名分组策略，点 **立即迁移全部**。
+3. 完成后到目标端网页或手机 App 检查内容（目标手机需开启官方云同步）。
 
-[查看 v1.1.0 发布页](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/releases/tag/v1.1.0) · [变更日志](CHANGELOG.md)
+如需将笔记单独备份到本地电脑，可切换到左侧 **本地备份** 页操作。
 
-## 开始迁移
+## 支持范围与边界
 
-> 迁移向目标云端**新增**笔记，始终保留来源笔记。所有网络请求仅在你的本机与华为、OPPO 官方云服务域名之间直连，不经过任何第三方服务器。
+| 项目 | 华为 → OPPO | OPPO → 华为 | 说明 |
+| :--- | :---: | :---: | :--- |
+| 正文、一级标题、空行 | ✓ | ✓ | 自动消除跨厂结构性 `<br>` 差异 |
+| 原生可勾选待办 | ✓ | ✓ | 保留已勾选 / 未勾选状态 |
+| 加粗 / 斜体 / 下划线 / 删除线 / 链接 | ✓ | ✓ | 过滤不安全链接协议 |
+| JPG / PNG 原图 | ✓ | ✓ | 限额内零重编码直传（华为 ≤ 9.5 MB，OPPO ≤ 3.9 MB） |
+| HEIC 照片 | ✓ | ✓ | 内置 `libheif`（95 画质）转 JPG，原件备份在 `images_heic_raw/` |
+| 自定义分组与未分类 | ✓ | ✓ | 同名冲突默认加后缀隔离，未分类原样归入未分类 |
+| 涂鸦与非图片附件 | 部分 | 部分 | 涂鸦迁入静态预览图；录音/视频/文档备份至 `other_files/` 并写入审查报告 |
 
-1. **确认来源云同步。** 确认原手机上的备忘录/便签已同步到华为云空间或 OPPO 欢太云。
-2. **登录双方官方账号。** 在软件第 1 步拉起官方登录窗口扫码登录（登录态运行在纯内存隔离分区，关闭软件即销毁）。
-3. **试迁确认后再全量写入。** 导出后先执行全类型代表样本试迁，到目标手机或网页核对 `迁移测试` 分组；确认无误后执行全量迁移并查看审查报告。
+默认不读取加密私密笔记和回收站；新建笔记时间以目标云端写入时间为准，程序按原时间从旧到新依次写入以维持列表顺序。完整细节见 [兼容性说明](docs/COMPATIBILITY.md)。
 
-**来源云端 → 迁移工具（本地） → 目标云端 → 目标手机**
+## 文档
 
-目标手机需登录同一目标账号并开启厂商云同步。软件负责云端间数据迁移，手机端由厂商官方云同步拉取，无需逐条复制粘贴。
+| | |
+| :-- | :-- |
+| **[使用指南](docs/GUIDE.md)** | 完整两步操作说明、确认清单、高级选项与独立本地备份 |
+| **[兼容性说明](docs/COMPATIBILITY.md)** | 字段映射规则、图片/HEIC 处理与平台客观边界 |
+| **[验证记录](docs/VERIFICATION.md)** | 离线自动化测试项与真实云端实测范围 |
+| **[安全与隐私](SECURITY.md)** | 内存会话隔离架构、防同步盘策略与漏洞反馈 |
+| **[开发与构建](README-development.md)** | 源码运行、离线测试、架构说明与自行打包便携 `.exe` |
+| **[变更日志](CHANGELOG.md)** | 各版本更新记录 |
 
-## 支持范围
+## 隐私
 
-| 平台 | 本地导出 | 云端迁入 | 说明 |
-| --- | :---: | :---: | --- |
-| 华为云空间 · 备忘录 | ✓ | ✓ | 兼容 `newnote` 与旧版 `note`；支持 JPG/PNG 原图（≤ 9.5 MB）与原生待办 |
-| OPPO 欢太云 · 便签 | ✓ | ✓ | 完整支持前端 RSA+AES 加密与跨站鉴权；支持单图（≤ 3.9 MB）与原生待办 |
+本工具仅在你的本机与华为云空间（`cloud.huawei.com`）、OPPO 欢太云（`cloud.heytap.com`、`owork-api-cn.oppo.com`）之间直连，**没有第三方服务器、统计埋点或任何遥测上报**。
 
-通用说明：
+两个平台的登录窗口运行在非持久化内存分区（Cookie 不落盘），Electron 渲染进程开启 `sandbox: true` 与 `contextIsolation: true`，直迁使用的临时工作区在退出程序时自动删除。迁移核对完成后，建议在软件提供的官方快捷入口手动退出账号，并点击 **清理隐私** 销毁本地会话与临时数据。
 
-- **正文、分组与图片**：还原一级标题、待办勾选、行内富文本、段落空行与分组结构；HEIC 照片通过内置 WASM `libheif`（95 画质）完整转码，原始 `.heic` 同步备份在本地 `images_heic_raw/`。
-- **涂鸦与非图片附件**：涂鸦保留高清静态预览图；录音、视频、文档等非图片附件完整备份至本地 `other_files/`，并在审查报告中逐条列出。
-- **范围边界**：默认不读取加密私密笔记与回收站；新建笔记时间以目标云端写入时间为准，程序按原时间从旧到新依次写入以保持排序一致。
+## 反馈与许可
 
-完整的字段映射与边界清单见 [兼容性说明](docs/COMPATIBILITY.md)。
+遇到问题或格式差异请通过 [Issues](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/issues/new/choose) 反馈（请勿在反馈中粘贴真实 Cookie、令牌或私人笔记内容），参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## 常见问题
+[MIT](LICENSE)
 
-**会删除原来的笔记吗？** 不会。导出为只读操作，迁移仅向目标云端新增笔记，不会修改或删除来源账号里的原有内容。
-
-**电脑上提示迁移成功，为什么目标手机还没看到？** 请先登录目标平台网页版确认内容已写入，再检查目标手机是否登录同一账号并开启云同步。云端写入成功不代表手机立刻同步完成，请勿重复迁移。
-
-**Windows 弹出“Windows 已保护你的电脑”怎么办？** 个人开源项目未购买商业代码签名证书，新发布版本首次运行可能触发 SmartScreen 提示，点「更多信息 → 仍要运行」即可；如不放心，也可参考 [开发与构建说明](README-development.md) 自行从源码编译。
-
-**隐私安全如何保障？** 登录窗使用 Electron 纯内存非持久化分区（Cookie 不写盘），渲染进程开启沙盒隔离，运行时临时目录退出即删；迁移完成后请先在官方页面手动退出账号，再点软件内「一键清理隐私数据」删除本地中转目录。详见 [安全与隐私说明](SECURITY.md)。
-
-## 反馈与贡献
-
-通过 [Issues](https://github.com/Jinbu-Li/huawei-oppo-notes-migrator/issues/new/choose) 提交问题或建议，请注明软件版本、迁移方向与复现步骤，并使用脱敏示例。
-
-[使用指南](docs/GUIDE.md) · [兼容性说明](docs/COMPATIBILITY.md) · [验证记录](docs/VERIFICATION.md) · [开发与构建](README-development.md) · [参与贡献](CONTRIBUTING.md) · [安全说明](SECURITY.md)
-
-登录在厂商官方页面完成。请勿在任何反馈中提交密码、验证码、Cookie、令牌或私人笔记内容。本项目与华为、OPPO 官方无任何关联，基于 [MIT 许可](LICENSE) 开源。
+本项目为独立开源工具，与华为技术有限公司、OPPO 广东移动通信有限公司无任何官方关联。
